@@ -1869,13 +1869,7 @@ if uploaded_file is not None:
                         hide_index=False
                     )
 
-            with st.expander("Variable Information", expanded=False):
-                variable_info = pd.DataFrame({
-                    "Variable": data.columns,
-                    "Data Type": data.dtypes.astype(str).values,
-                    "Missing": data.isna().sum().values,
-                    "Unique Values": data.nunique().values
-                })
+        
 
             with st.expander("Variable Information", expanded=False):
                 variable_info = pd.DataFrame({
