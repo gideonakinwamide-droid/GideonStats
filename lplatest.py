@@ -2081,7 +2081,8 @@ if uploaded_file is not None:
                         else:
                             dag_res = "Not evaluated (requires at least 8 observations)."
 
-                        ks_stat, ks_p = stats.kstest(norm_data, 'norm', args=(mean_val, std_val))
+                        ks_stat, ks_p = stats.kstest(norm_data, stats.norm(loc=mean_val, scale=std_val).cdf
+)
                         ks_res = f"Statistic = {ks_stat:.4f}, p = {ks_p:.4f} ({'Significant departure from normality' if ks_p < 0.05 else 'Consistent with normality'})"
 
                         tests_df = pd.DataFrame({
