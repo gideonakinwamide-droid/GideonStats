@@ -1796,13 +1796,86 @@ if uploaded_file is not None:
             numeric = data.select_dtypes(include=np.number)
             categorical = data.select_dtypes(exclude=np.number)
 
-            with st.expander("Dataset Overview", expanded=False):
+                        with st.expander("Dataset Overview", expanded=False):
                 c1, c2, c3 = st.columns(3)
                 c1.metric("Observations", data.shape[0])
                 c2.metric("Variables", data.shape[1])
                 c3.metric("Missing values", int(data.isna().sum().sum()))
 
-                st.dataframe(data.head(10), use_container_width=True)
+                st.markdown("### Search and Explore Dataset")
+
+                search_text = st.text_input(
+                    "Search across all variables",
+                    placeholder="Enter any name, value, category or keyword...",
+                    key="dataset_overview_search"
+                )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    start_row = st.number_input(
+                        "Starting row",
+                        min_value=1,
+                        max_value=max(len(data), 1),
+                        value=1,
+                        step=1,
+                        key="dataset_start_row"
+                    )
+
+                with col2:
+                    end_row = st.number_input(
+                        "Ending row",
+                        min_value=1,
+                        max_value=max(len(data), 1),
+                        value=max(len(data), 1),
+                        step=1,
+                        key="dataset_end_row"
+                    )
+
+                overview_data = data.copy()
+
+                # Search the entire dataset
+                if search_text.strip():
+                    search_mask = overview_data.astype(str).apply(
+                        lambda col: col.str.contains(
+                            search_text,
+                            case=False,
+                            na=False,
+                            regex=False
+                        )
+                    ).any(axis=1)
+
+                    overview_data = overview_data[search_mask]
+
+                # Display selected row range from filtered results
+                if start_row > end_row:
+                    st.warning(
+                        "Starting row cannot be greater than ending row."
+                    )
+                else:
+                    filtered_data = overview_data.iloc[
+                        int(start_row) - 1:int(end_row)
+                    ]
+
+                    st.caption(
+                        f"Found {len(overview_data)} matching records. "
+                        f"Displaying {len(filtered_data)} records."
+                    )
+
+                    st.dataframe(
+                        filtered_data,
+                        use_container_width=True,
+                        height=500,
+                        hide_index=False
+                    )
+
+            with st.expander("Variable Information", expanded=False):
+                variable_info = pd.DataFrame({
+                    "Variable": data.columns,
+                    "Data Type": data.dtypes.astype(str).values,
+                    "Missing": data.isna().sum().values,
+                    "Unique Values": data.nunique().values
+                })
 
             with st.expander("Variable Information", expanded=False):
                 variable_info = pd.DataFrame({
