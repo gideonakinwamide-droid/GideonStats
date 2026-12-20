@@ -3696,28 +3696,66 @@ if uploaded_file is not None:
                             )
 
                         diff_order = st.slider("Apply Standalone Differencing Order (d)", min_value=0, max_value=2, value=0, key="ts_diff_order")
-                        working_series = ts_df[target_var].diff(diff_order).dropna() if diff_order > 0 else ts_df[target_var].dropna()
+                        
+# =====================================================
+# Prepare a one-dimensional time series
+# =====================================================
+selected_data = ts_df[target_var]
 
-                        # =====================================================
-                        # 4. ACF & PACF PLOTS
-                        # =====================================================
-                        st.subheader("4. Autocorrelation (ACF) & Partial Autocorrelation (PACF)")
-                        col_acf1, col_acf2 = st.columns(2)
-                        from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+# Handle duplicate column names
+if isinstance(selected_data, pd.DataFrame):
+    if selected_data.shape[1] > 1:
+        st.error(
+            f"Multiple columns named '{target_var}' were found. "
+            "Please resolve duplicate column names before analysis."
+        )
+        st.stop()
+    selected_data = selected_data.iloc[:, 0]
 
-                        with col_acf1:
-                            fig_acf, ax_acf = plt.subplots()
-                            plot_acf(working_series, ax=ax_acf, lags=min(20, len(working_series)//2 - 1))
-                            ax_acf.set_title("ACF Plot")
-                            st.pyplot(fig_acf)
-                            plt.close(fig_acf)
+# Ensure numeric, one-dimensional data
+selected_data = pd.to_numeric(selected_data, errors="coerce")
 
-                        with col_acf2:
-                            fig_pacf, ax_pacf = plt.subplots()
-                            plot_pacf(working_series, ax=ax_pacf, lags=min(20, len(working_series)//2 - 2), method='ywm')
-                            ax_pacf.set_title("PACF Plot")
-                            st.pyplot(fig_pacf)
-                            plt.close(fig_pacf)
+working_series = (
+    selected_data.diff(diff_order).dropna()
+    if diff_order > 0
+    else selected_data.dropna()
+)
+
+# =====================================================
+# 4. ACF & PACF PLOTS
+# =====================================================
+st.subheader("4. Autocorrelation (ACF) & Partial Autocorrelation (PACF)")
+
+if len(working_series) < 5:
+    st.warning("Insufficient observations for ACF and PACF analysis.")
+else:
+    col_acf1, col_acf2 = st.columns(2)
+
+    from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+    with col_acf1:
+        fig_acf, ax_acf = plt.subplots()
+        acf_lags = min(20, len(working_series) // 2 - 1)
+
+        plot_acf(working_series, ax=ax_acf, lags=acf_lags)
+        ax_acf.set_title("ACF Plot")
+        st.pyplot(fig_acf)
+        plt.close(fig_acf)
+
+    with col_acf2:
+        fig_pacf, ax_pacf = plt.subplots()
+        pacf_lags = min(20, len(working_series) // 2 - 2)
+
+        plot_pacf(
+            working_series,
+            ax=ax_pacf,
+            lags=pacf_lags,
+            method="ywm"
+        )
+        ax_pacf.set_title("PACF Plot")
+        st.pyplot(fig_pacf)
+        plt.close(fig_pacf)
+
 
                         # =====================================================
                         # 5. MODEL ESTIMATION & ACCURACY EVALUATION
