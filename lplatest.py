@@ -3700,27 +3700,27 @@ if uploaded_file is not None:
 # =====================================================
 # Prepare a one-dimensional time series
 # =====================================================
-selected_data = ts_df[target_var]
+                        # Prepare a one-dimensional time series
+                        selected_data = ts_df[target_var]
 
-# Handle duplicate column names
-if isinstance(selected_data, pd.DataFrame):
-    if selected_data.shape[1] > 1:
-        st.error(
-            f"Multiple columns named '{target_var}' were found. "
-            "Please resolve duplicate column names before analysis."
-        )
-        st.stop()
-    selected_data = selected_data.iloc[:, 0]
+                        if isinstance(selected_data, pd.DataFrame):
+                            if selected_data.shape[1] > 1:
+                                st.error(
+                                    f"Multiple columns named '{target_var}' were found. "
+                                    "Please resolve duplicate column names."
+                                )
+                                st.stop()
+                            selected_data = selected_data.iloc[:, 0]
 
-# Ensure numeric, one-dimensional data
-selected_data = pd.to_numeric(selected_data, errors="coerce")
+                        selected_data = pd.to_numeric(
+                            selected_data, errors="coerce"
+                        )
 
-working_series = (
-    selected_data.diff(diff_order).dropna()
-    if diff_order > 0
-    else selected_data.dropna()
-)
-
+                        working_series = (
+                            selected_data.diff(diff_order).dropna()
+                            if diff_order > 0
+                            else selected_data.dropna()
+                        )
 # =====================================================
 # 4. ACF & PACF PLOTS
 # =====================================================
