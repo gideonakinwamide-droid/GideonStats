@@ -3298,31 +3298,53 @@ if uploaded_file is not None:
                         else:
                             st.warning("Select a binary dependent variable with exactly two distinct categories.")
 
-            # =========================================================
+                        # =========================================================
             # SURVIVAL ANALYSIS
             # =========================================================
-            with st.expander("Survival Analysis", expanded=False):
-                st.subheader("1. Procedure & Purpose")
-                st.write("**Survival Analysis**: Used to analyze time-to-event data, accounting for censored observations where the event of interest has not occurred by the end of follow-up.")
 
-                all_columns = data.columns.tolist()
+            enable_survival = st.checkbox(
+                "I want to perform Survival Analysis",
+                value=False,
+                key="enable_survival_analysis"
+            )
 
-                duration_var = st.selectbox(
-                    "Select survival time variable",
-                    all_columns,
-                    key="survival_duration"
-                )
+            if enable_survival:
+                with st.expander("Survival Analysis", expanded=True):
+                    st.subheader("1. Procedure & Purpose")
+                    st.write(
+                        "**Survival Analysis**: Used to analyze time-to-event data, "
+                        "accounting for censored observations where the event of interest "
+                        "has not occurred by the end of follow-up."
+                    )
 
-                event_options = [
-                    col for col in all_columns if col != duration_var
-                ]
+                    all_columns = [
+                        col for col in data.columns
+                        if pd.notna(col) and str(col).strip() != ""
+                    ]
 
-                event_var = st.selectbox(
-                    "Select event status variable (1 = event, 0 = censored)",
-                    event_options,
-                    key="survival_event"
-                )
+                    if len(all_columns) < 2:
+                        st.warning(
+                            "Survival Analysis requires at least two valid columns: "
+                            "one for survival time and another for event status."
+                        )
 
+                    else:
+                        duration_var = st.selectbox(
+                            "Select survival time variable",
+                            all_columns,
+                            key="survival_duration"
+                        )
+
+                        event_options = [
+                            col for col in all_columns
+                            if col != duration_var
+                        ]
+
+                        event_var = st.selectbox(
+                            "Select event status variable (1 = event, 0 = censored)",
+                            event_options,
+                            key="survival_event"
+                        )
                 survival_data = data[[duration_var, event_var]].copy()
                 survival_data[duration_var] = pd.to_numeric(survival_data[duration_var], errors="coerce")
                 survival_data[event_var] = pd.to_numeric(survival_data[event_var], errors="coerce")
