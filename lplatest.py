@@ -1032,10 +1032,12 @@ def render_comprehensive_report_ui(data, uploaded_filename, upload_signature, cu
                 st.session_state[f"chk_reg_{rec['analysis_id']}"] = False
 
     selected_records = []
+
     for rec in active_records:
-        chk_key = f"chk_reg_{rec['analysis_id']}"
+        chk_key = f"chk_reg_v2_{rec['analysis_id']}"
+
         if chk_key not in st.session_state:
-            st.session_state[chk_key] = True
+            st.session_state[chk_key] = False
         label = (
             f"**{rec['analysis_name']}** — Category: `{rec['category']}` | "
             f"Variables: `{', '.join(rec['variables'])}` | N = {rec['sample_size']} | "
