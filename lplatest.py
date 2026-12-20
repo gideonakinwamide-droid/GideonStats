@@ -1913,12 +1913,26 @@ if uploaded_file is not None:
 
                     chart = st.selectbox(
                         "Select chart",
-                        ["Histogram", "Boxplot", "Density Plot"],
+                        
+                    chart = st.selectbox(
+                        "Select visualization type",
+                        [
+                            "Histogram",
+                            "Boxplot",
+                            "Density Plot",
+                            "Violin Plot",
+                            "Q-Q Plot",
+                            "ECDF Plot",
+                            "Frequency Polygon",
+                            "Rug Plot",
+                            "Strip Plot"
+                        ],
                         key="desc_chart"
                     )
 
                     fig, ax = plt.subplots(figsize=(9, 5))
                     values = numeric[selected].dropna()
+                    values = pd.to_numeric(values, errors="coerce").dropna()
 
                     if chart == "Histogram":
                         ax.hist(values, bins="auto", edgecolor="black")
@@ -1927,13 +1941,46 @@ if uploaded_file is not None:
                     elif chart == "Boxplot":
                         sns.boxplot(x=values, ax=ax)
 
-                    elif values.nunique() > 1:
-                        sns.kdeplot(x=values, fill=True, ax=ax)
+                    elif chart == "Density Plot":
+                        if values.nunique() > 1:
+                            sns.kdeplot(x=values, fill=True, ax=ax)
+                        else:
+                            ax.text(0.5, 0.5, "Insufficient variation for density estimation",
+                                    ha="center", va="center")
+
+                    elif chart == "Violin Plot":
+                        sns.violinplot(x=values, ax=ax)
+
+                    elif chart == "Q-Q Plot":
+                        from scipy import stats
+                        stats.probplot(values, dist="norm", plot=ax)
+                        ax.set_title("Normal Q-Q Plot")
+
+                    elif chart == "ECDF Plot":
+                        sns.ecdfplot(x=values, ax=ax)
+                        ax.set_ylabel("Cumulative Probability")
+
+                    elif chart == "Frequency Polygon":
+                        counts, bin_edges = np.histogram(values, bins="auto")
+                        midpoints = (bin_edges[:-1] + bin_edges[1:]) / 2
+                        ax.plot(midpoints, counts, marker="o")
+                        ax.set_ylabel("Frequency")
+
+                    elif chart == "Rug Plot":
+                        sns.rugplot(x=values, ax=ax)
+                        ax.set_yticks([])
+
+                    elif chart == "Strip Plot":
+                        sns.stripplot(x=values, ax=ax, jitter=True)
 
                     ax.set_title(f"{chart}: {selected}")
+                    ax.set_xlabel(selected)
+                    fig.tight_layout()
+
                     png_num_chart = fig_to_png_bytes(fig)
                     st.pyplot(fig)
                     plt.close(fig)
+
 
                     if st.button("Save Univariate Chart to Report", key="reg_viz_num"):
                         register_completed_analysis(
