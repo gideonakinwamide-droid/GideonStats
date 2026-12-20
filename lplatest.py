@@ -3721,40 +3721,39 @@ if uploaded_file is not None:
                             if diff_order > 0
                             else selected_data.dropna()
                         )
-# =====================================================
-# 4. ACF & PACF PLOTS
-# =====================================================
-st.subheader("4. Autocorrelation (ACF) & Partial Autocorrelation (PACF)")
 
-if len(working_series) < 5:
-    st.warning("Insufficient observations for ACF and PACF analysis.")
-else:
-    col_acf1, col_acf2 = st.columns(2)
+                        # =====================================================
+                        # 4. ACF & PACF PLOTS
+                        # =====================================================
+                        st.subheader("4. Autocorrelation (ACF) & Partial Autocorrelation (PACF)")
 
-    from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+                        if len(working_series) < 5:
+                            st.warning("Insufficient observations for ACF and PACF analysis.")
+                        else:
+                            col_acf1, col_acf2 = st.columns(2)
 
-    with col_acf1:
-        fig_acf, ax_acf = plt.subplots()
-        acf_lags = min(20, len(working_series) // 2 - 1)
+                            from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
 
-        plot_acf(working_series, ax=ax_acf, lags=acf_lags)
-        ax_acf.set_title("ACF Plot")
-        st.pyplot(fig_acf)
-        plt.close(fig_acf)
+                            with col_acf1:
+                                fig_acf, ax_acf = plt.subplots()
+                                acf_lags = min(20, len(working_series) // 2 - 1)
+                                plot_acf(working_series, ax=ax_acf, lags=acf_lags)
+                                ax_acf.set_title("ACF Plot")
+                                st.pyplot(fig_acf)
+                                plt.close(fig_acf)
 
-    with col_acf2:
-        fig_pacf, ax_pacf = plt.subplots()
-        pacf_lags = min(20, len(working_series) // 2 - 2)
-
-        plot_pacf(
-            working_series,
-            ax=ax_pacf,
-            lags=pacf_lags,
-            method="ywm"
-        )
-        ax_pacf.set_title("PACF Plot")
-        st.pyplot(fig_pacf)
-        plt.close(fig_pacf)
+                            with col_acf2:
+                                fig_pacf, ax_pacf = plt.subplots()
+                                pacf_lags = min(20, len(working_series) // 2 - 2)
+                                plot_pacf(
+                                    working_series,
+                                    ax=ax_pacf,
+                                    lags=pacf_lags,
+                                    method="ywm"
+                                )
+                                ax_pacf.set_title("PACF Plot")
+                                st.pyplot(fig_pacf)
+                                plt.close(fig_pacf)
 
 
                         # =====================================================
