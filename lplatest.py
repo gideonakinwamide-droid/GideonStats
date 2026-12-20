@@ -1911,9 +1911,7 @@ if uploaded_file is not None:
                         key="desc_numeric"
                     )
 
-                    chart = st.selectbox(
-                        "Select chart",
-                        
+                                           
                     chart = st.selectbox(
                         "Select visualization type",
                         [
