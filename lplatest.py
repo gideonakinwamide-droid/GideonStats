@@ -1796,7 +1796,7 @@ if uploaded_file is not None:
             numeric = data.select_dtypes(include=np.number)
             categorical = data.select_dtypes(exclude=np.number)
 
-                                    with st.expander("Dataset Overview", expanded=False):
+            with st.expander("Dataset Overview", expanded=False):
                 c1, c2, c3 = st.columns(3)
                 c1.metric("Observations", data.shape[0])
                 c2.metric("Variables", data.shape[1])
