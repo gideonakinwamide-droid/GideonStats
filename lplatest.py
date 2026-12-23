@@ -3245,19 +3245,29 @@ if uploaded_file is not None:
 
                                 st.subheader("5. Interpretation")
                                 pred_summaries = []
-                                for pred in predictors:
+
+                                for pred in model_conv.params.index:
+                                    if pred == "const":
+                                        continue
+
                                     b = model_conv.params[pred]
                                     pv = model_conv.pvalues[pred]
+
                                     dir_str = "positively" if b > 0 else "negatively"
                                     sig_str = "statistically significant" if pv < 0.05 else "not statistically significant"
+
                                     pred_summaries.append(
-                                        f"'{pred}' is {dir_str} associated with '{dependent}' (β = {b:.4f}, {format_p_value(pv)}; {sig_str})"
+                                        f"'{pred}' is {dir_str} associated with '{dependent}' "
+                                        f"(β = {b:.4f}, {format_p_value(pv)}; {sig_str})"
                                     )
+
                                 interp_ols = (
                                     f"The {regression_type.lower()} model (n = {int(model_conv.nobs)}) explains "
                                     f"{model_conv.rsquared * 100:.2f}% of the variance in '{dependent}' "
-                                    f"(Adjusted R² = {model_conv.rsquared_adj:.4f}, F = {model_conv.fvalue:.4f}, "
-                                    f"{format_p_value(model_conv.f_pvalue)}). Specifically, " + "; ".join(pred_summaries) + "."
+                                    f"(Adjusted R² = {model_conv.rsquared_adj:.4f}, "
+                                    f"F = {model_conv.fvalue:.4f}, "
+                                    f"{format_p_value(model_conv.f_pvalue)}). Specifically, "
+                                    + "; ".join(pred_summaries) + "."
                                 )
                                 st.write(f"The model explains {model_conv.rsquared * 100:.2f}% of the variance in {dependent}.")
 
