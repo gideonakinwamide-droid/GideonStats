@@ -3049,18 +3049,16 @@ if uploaded_file is not None:
 
                 numeric_columns = data.select_dtypes(include=np.number).columns.tolist()
 
-                regression_predictor_columns = [
-                    col for col in data.columns
-                    if col not in numeric_columns
-                    and data[col].nunique(dropna=True) > 1
-                    and (
-                        pd.api.types.is_object_dtype(data[col])
-                        or isinstance(data[col].dtype, pd.CategoricalDtype)
-                        or pd.api.types.is_bool_dtype(data[col])
-                    )
-                ]
+                regression_predictor_columns = []
 
-                all_regression_predictors = numeric_columns + regression_predictor_columns
+                    for col in data.columns:
+                    if col not in numeric_columns:
+                        if data[col].nunique(dropna=True) > 1:
+                            regression_predictor_columns.append(col)
+
+                all_regression_predictors = (
+                    numeric_columns + regression_predictor_columns
+                )
                 st.write("DEBUG - Dataset columns:", data.columns.tolist())
                 st.write("DEBUG - Categorical predictors:", regression_predictor_columns)
                 st.write("DEBUG - All regression predictors:", all_regression_predictors)
