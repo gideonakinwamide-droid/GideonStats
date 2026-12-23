@@ -3102,13 +3102,36 @@ if uploaded_file is not None:
 
                         if predictors:
 
-                            regression_data = data[[dependent] + predictors].dropna()
+                            regression_data = data[[dependent] + predictors].dropna().copy()
 
-                            X = regression_data[predictors]
-                            Y = regression_data[dependent]
+                            Y = pd.to_numeric(
+                                regression_data[dependent],
+                                errors="coerce"
+                            )
+
+                            X = regression_data[predictors].copy()
+
+                            # Convert categorical predictors into dummy variables
+                            categorical_vars = X.select_dtypes(
+                                include=["object", "category", "bool"]
+                            ).columns.tolist()
+
+                            X = pd.get_dummies(
+                                X,
+                                columns=categorical_vars,
+                                drop_first=True,
+                                dtype=float
+                            )
+
+                            # Ensure all predictors are numeric
+                            X = X.apply(pd.to_numeric, errors="coerce")
+
+                            # Remove observations with invalid numeric values
+                            valid_rows = Y.notna() & X.notna().all(axis=1)
+                            X = X.loc[valid_rows]
+                            Y = Y.loc[valid_rows]
 
                             X = sm.add_constant(X)
-
                             try:
                                 model_conv = sm.OLS(Y, X).fit()
                                 model_robust = sm.OLS(Y, X).fit(cov_type='HC3')
