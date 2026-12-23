@@ -3608,10 +3608,6 @@ if uploaded_file is not None:
                             )
 
                         else:
-                            mixed_data = data[
-                                [dependent, group_variable] + predictors
-                            ].copy()
-
                             mixed_data[dependent] = pd.to_numeric(
                                 mixed_data[dependent],
                                 errors="coerce"
@@ -3619,6 +3615,47 @@ if uploaded_file is not None:
 
                             mixed_data = mixed_data.dropna().copy()
 
+                            # Preserve the original outcome
+                            mixed_data["__mixed_outcome__"] = (
+                                mixed_data[dependent].copy()
+                            )
+
+                            # Apply selected outcome transformation
+                            if mixed_transformation == "Log(1 + Y)":
+                                if (mixed_data["__mixed_outcome__"] < 0).any():
+                                    st.error(
+                                        "Log(1 + Y) requires non-negative "
+                                        "outcome values."
+                                    )
+                                    st.stop()
+
+                                mixed_data["__mixed_outcome__"] = np.log1p(
+                                    mixed_data["__mixed_outcome__"]
+                                )
+
+                            elif mixed_transformation == "Natural Log (ln Y)":
+                                if (mixed_data["__mixed_outcome__"] <= 0).any():
+                                    st.error(
+                                        "Natural logarithm requires "
+                                        "strictly positive outcome values."
+                                    )
+                                    st.stop()
+
+                                mixed_data["__mixed_outcome__"] = np.log(
+                                    mixed_data["__mixed_outcome__"]
+                                )
+
+                            elif mixed_transformation == "Square Root (√Y)":
+                                if (mixed_data["__mixed_outcome__"] < 0).any():
+                                    st.error(
+                                        "Square root requires non-negative "
+                                        "outcome values."
+                                    )
+                                    st.stop()
+
+                                mixed_data["__mixed_outcome__"] = np.sqrt(
+                                    mixed_data["__mixed_outcome__"]
+                                )
                             number_of_groups = mixed_data[
                                 group_variable
                             ].nunique()
