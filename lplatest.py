@@ -3730,11 +3730,17 @@ if uploaded_file is not None:
                                                 "Q('__mixed_outcome__') ~ "
                                                 + " + ".join(
                                                     [
-                                                        f"C(Q('{p}'))"
-                                                        if not pd.api.types.is_numeric_dtype(
-                                                            mixed_data[p]
+                                                        (
+                                                            "Q('Year_c')"
+                                                            if p == "Year"
+                                                            else (
+                                                                f"C(Q('{p}'))"
+                                                                if not pd.api.types.is_numeric_dtype(
+                                                                    mixed_data[p]
+                                                                )
+                                                                else f"Q('{p}')"
+                                                            )
                                                         )
-                                                        else f"Q('{p}')"
                                                         for p in predictors
                                                     ]
                                                 )
