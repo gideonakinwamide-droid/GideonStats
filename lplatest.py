@@ -3608,6 +3608,9 @@ if uploaded_file is not None:
                             )
 
                         else:
+                            mixed_data = data[
+                                [dependent, group_variable] + predictors
+                            ].copy()
                             mixed_data[dependent] = pd.to_numeric(
                                 mixed_data[dependent],
                                 errors="coerce"
