@@ -3618,7 +3618,7 @@ if uploaded_file is not None:
                                         st.success(
                                             "Mixed-effects model fitted successfully."
                                         )
-                                st.subheader("5. Model Summary")
+                                        st.subheader("5. Model Summary")
 
                                         st.write(
                                             f"**Number of observations:** "
