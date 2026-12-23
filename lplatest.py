@@ -3051,7 +3051,7 @@ if uploaded_file is not None:
 
                 regression_predictor_columns = []
 
-                    for col in data.columns:
+                for col in data.columns:
                     if col not in numeric_columns:
                         if data[col].nunique(dropna=True) > 1:
                             regression_predictor_columns.append(col)
