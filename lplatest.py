@@ -3154,20 +3154,46 @@ if uploaded_file is not None:
 
                                 if len(predictors) > 1:
                                     st.subheader("Collinearity Diagnostics (VIF & Tolerance)")
-                                    vif_data = pd.DataFrame()
-                                    vif_data["Variable"] = predictors
-                                    X_vif = sm.add_constant(regression_data[predictors])
-                                    vif_data["VIF"] = [variance_inflation_factor(X_vif.values, i+1) for i in range(len(predictors))]
+
+                                    # Use the dummy-encoded predictors from the regression model
+                                    X_vif = X.drop(columns=["const"], errors="ignore")
+
+                                    X_vif_const = sm.add_constant(X_vif)
+
+                                    vif_data = pd.DataFrame({
+                                        "Variable": X_vif.columns,
+                                        "VIF": [
+                                            variance_inflation_factor(
+                                                X_vif_const.values, i + 1
+                                            )
+                                            for i in range(len(X_vif.columns))
+                                        ]
+                                    })
+
                                     vif_data["Tolerance"] = 1 / vif_data["VIF"]
+
                                     st.dataframe(vif_data.round(4))
-                                    reg_tables.append({"title": "Variance Inflation Factor (VIF) & Tolerance", "df": vif_data.round(4)})
+
+                                    reg_tables.append({
+                                        "title": "Variance Inflation Factor (VIF) & Tolerance",
+                                        "df": vif_data.round(4)
+                                    })
 
                                     high_vif = vif_data[vif_data["VIF"] > 5]
+
                                     if not high_vif.empty:
-                                        st.warning("⚠️ Warning: High multicollinearity detected (VIF > 5) for: " + ", ".join(high_vif["Variable"].tolist()))
-                                        reg_diags["Multicollinearity"] = "High VIF (> 5) detected for: " + ", ".join(high_vif["Variable"].tolist())
+                                        st.warning(
+                                            "⚠️ Warning: High multicollinearity detected (VIF > 5) for: "
+                                            + ", ".join(high_vif["Variable"].tolist())
+                                        )
+                                        reg_diags["Multicollinearity"] = (
+                                            "High VIF (> 5) detected for: "
+                                            + ", ".join(high_vif["Variable"].tolist())
+                                        )
                                     else:
-                                        reg_diags["Multicollinearity"] = "All predictors have VIF <= 5."
+                                        reg_diags["Multicollinearity"] = (
+                                            "All predictors have VIF <= 5."
+                                        )
 
                                 st.subheader("3. Model Summary & Fit Statistics")
                                 col1, col2, col3 = st.columns(3)
