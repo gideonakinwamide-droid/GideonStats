@@ -3047,7 +3047,7 @@ if uploaded_file is not None:
                     ]
                 )
 
-                    numeric_columns = data.select_dtypes(include=np.number).columns.tolist()
+                numeric_columns = data.select_dtypes(include=np.number).columns.tolist()
 
                 regression_predictor_columns = [
                     col for col in data.columns
