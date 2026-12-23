@@ -3584,6 +3584,17 @@ if uploaded_file is not None:
                             options=predictor_options,
                             key="mixed_predictors"
                         )
+                        mixed_transformation = st.selectbox(
+                            "Select Outcome Transformation",
+                            [
+                                "No transformation",
+                                "Log(1 + Y)",
+                                "Natural Log (ln Y)",
+                                "Square Root (√Y)"
+                            ],
+                            index=0,
+                            key="mixed_outcome_transformation"
+                        )
                         st.subheader("3. Data Validation")
 
                         if not predictors:
