@@ -3618,6 +3618,95 @@ if uploaded_file is not None:
                                         st.success(
                                             "Mixed-effects model fitted successfully."
                                         )
+                                                                                st.subheader("5. Model Summary")
+
+                                        st.write(
+                                            f"**Number of observations:** "
+                                            f"{int(mixed_result.nobs):,}"
+                                        )
+
+                                        st.write(
+                                            f"**Number of groups:** "
+                                            f"{number_of_groups:,}"
+                                        )
+
+                                        st.write(
+                                            f"**Convergence:** "
+                                            f"{mixed_result.converged}"
+                                        )
+
+                                        st.write(
+                                            f"**AIC:** {mixed_result.aic:.4f}"
+                                        )
+
+                                        st.write(
+                                            f"**BIC:** {mixed_result.bic:.4f}"
+                                        )
+
+                                        st.write(
+                                            f"**Log-Likelihood:** "
+                                            f"{mixed_result.llf:.4f}"
+                                        )
+
+                                        st.subheader("6. Fixed-Effects Estimates")
+
+                                        fixed_effects_table = pd.DataFrame({
+                                            "Coefficient": mixed_result.fe_params,
+                                            "Standard Error": mixed_result.bse_fe,
+                                            "P-value": mixed_result.pvalues[
+                                                mixed_result.fe_params.index
+                                            ]
+                                        })
+
+                                        fixed_effects_table["95% CI Lower"] = (
+                                            mixed_result.conf_int().loc[
+                                                fixed_effects_table.index, 0
+                                            ]
+                                        )
+
+                                        fixed_effects_table["95% CI Upper"] = (
+                                            mixed_result.conf_int().loc[
+                                                fixed_effects_table.index, 1
+                                            ]
+                                        )
+
+                                        st.dataframe(
+                                            fixed_effects_table.round(4),
+                                            use_container_width=True
+                                        )
+
+                                        st.subheader("7. Random-Effects Variance")
+
+                                        random_variance = float(
+                                            mixed_result.cov_re.iloc[0, 0]
+                                        )
+
+                                        residual_variance = float(
+                                            mixed_result.scale
+                                        )
+
+                                        icc = (
+                                            random_variance /
+                                            (random_variance + residual_variance)
+                                        )
+
+                                        variance_table = pd.DataFrame({
+                                            "Component": [
+                                                "Between-group variance",
+                                                "Residual variance",
+                                                "Intraclass Correlation Coefficient (ICC)"
+                                            ],
+                                            "Estimate": [
+                                                random_variance,
+                                                residual_variance,
+                                                icc
+                                            ]
+                                        })
+
+                                        st.dataframe(
+                                            variance_table.round(4),
+                                            use_container_width=True
+                                        )
 
                                     except Exception as e:
                                         st.error(
