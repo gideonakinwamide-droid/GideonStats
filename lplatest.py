@@ -3509,7 +3509,7 @@ if uploaded_file is not None:
                             options=predictor_options,
                             key="mixed_predictors"
                         )
-                    st.subheader("3. Data Validation")
+                        st.subheader("3. Data Validation")
 
                         if not predictors:
                             st.warning(
