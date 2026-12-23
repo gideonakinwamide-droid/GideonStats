@@ -3059,10 +3059,7 @@ if uploaded_file is not None:
                 all_regression_predictors = (
                     numeric_columns + regression_predictor_columns
                 )
-                st.write("DEBUG - Dataset columns:", data.columns.tolist())
-                st.write("DEBUG - Categorical predictors:", regression_predictor_columns)
-                st.write("DEBUG - All regression predictors:", all_regression_predictors)
-
+                
                 if regression_type in ["Simple Linear Regression", "Multiple Linear Regression"]:
                     st.subheader("1. Procedure & Purpose")
                     st.write(f"**{regression_type}**: Used to model the relationship between a continuous dependent variable (Y) and one or more independent predictor variables (X).")
