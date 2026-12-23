@@ -3611,9 +3611,8 @@ if uploaded_file is not None:
                                         )
 
                                         mixed_result = mixed_model.fit(
-                                            reml=True,
-                                            method="lbfgs"
-                                        )
+                                            reml=False,
+                                            method="lbfgs")
 
                                         st.success(
                                             "Mixed-effects model fitted successfully."
