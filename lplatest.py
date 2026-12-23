@@ -3098,7 +3098,7 @@ if uploaded_file is not None:
                                 default=available_predictors[:2],
                                 key="multiple_x"
                             )
-                                                    outcome_transformation = st.selectbox(
+                        outcome_transformation = st.selectbox(
                             "Select outcome transformation",
                             [
                                 "No transformation",
