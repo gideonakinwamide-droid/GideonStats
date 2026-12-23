@@ -3375,7 +3375,7 @@ if uploaded_file is not None:
     + f"X = pd.get_dummies(data[{predictors}], drop_first=True, dtype=float)\n"
     + "X = sm.add_constant(X)\n"
     + "model = sm.OLS(Y, X).fit(cov_type='HC3')"
-)
+))
                             except Exception as e:
                                 st.error(f"Regression could not be completed: {e}")
 
