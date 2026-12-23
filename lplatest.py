@@ -3509,6 +3509,120 @@ if uploaded_file is not None:
                             options=predictor_options,
                             key="mixed_predictors"
                         )
+                    st.subheader("3. Data Validation")
+
+                        if not predictors:
+                            st.warning(
+                                "Please select at least one fixed-effect predictor."
+                            )
+
+                        elif not group_variable:
+                            st.warning(
+                                "Please select a grouping variable."
+                            )
+
+                        else:
+                            mixed_data = data[
+                                [dependent, group_variable] + predictors
+                            ].copy()
+
+                            mixed_data[dependent] = pd.to_numeric(
+                                mixed_data[dependent],
+                                errors="coerce"
+                            )
+
+                            mixed_data = mixed_data.dropna().copy()
+
+                            number_of_groups = mixed_data[
+                                group_variable
+                            ].nunique()
+
+                            group_sizes = mixed_data.groupby(
+                                group_variable
+                            ).size()
+
+                            st.write(
+                                f"**Observations available:** {len(mixed_data):,}"
+                            )
+
+                            st.write(
+                                f"**Number of groups:** {number_of_groups:,}"
+                            )
+
+                            st.write(
+                                f"**Smallest group size:** {group_sizes.min()}"
+                            )
+
+                            st.write(
+                                f"**Largest group size:** {group_sizes.max()}"
+                            )
+
+                            if number_of_groups < 5:
+                                st.warning(
+                                    "The grouping variable has fewer than "
+                                    "5 groups. Random-effect estimates may "
+                                    "be unreliable."
+                                )
+
+                            if group_sizes.min() < 2:
+                                st.warning(
+                                    "Some groups contain only one observation. "
+                                    "Interpret the random-effect estimates "
+                                    "with caution."
+                                )
+
+                            if number_of_groups < 2:
+                                st.error(
+                                    "Mixed-effects regression requires at "
+                                    "least two groups."
+                                )
+
+                            elif len(mixed_data) <= len(predictors) + 2:
+                                st.error(
+                                    "There are insufficient observations "
+                                    "for the selected model."
+                                )
+
+                            else:
+                                st.subheader("4. Fit Mixed-Effects Model")
+
+                                if st.button(
+                                    "Run Mixed-Effects Regression",
+                                    key="run_mixed_model"
+                                ):
+                                    try:
+                                        mixed_model = smf.mixedlm(
+                                            formula=(
+                                                f"Q('{dependent}') ~ "
+                                                + " + ".join(
+                                                    [
+                                                        f"C(Q('{p}'))"
+                                                        if not pd.api.types.is_numeric_dtype(
+                                                            mixed_data[p]
+                                                        )
+                                                        else f"Q('{p}')"
+                                                        for p in predictors
+                                                    ]
+                                                )
+                                            ),
+                                            data=mixed_data,
+                                            groups=mixed_data[group_variable],
+                                            re_formula="1"
+                                        )
+
+                                        mixed_result = mixed_model.fit(
+                                            reml=True,
+                                            method="lbfgs"
+                                        )
+
+                                        st.success(
+                                            "Mixed-effects model fitted successfully."
+                                        )
+
+                                    except Exception as e:
+                                        st.error(
+                                            f"Mixed-effects model failed: {e}"
+                                        )
             
                         # =========================================================
             # SURVIVAL ANALYSIS
