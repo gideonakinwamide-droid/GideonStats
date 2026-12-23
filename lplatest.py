@@ -3343,6 +3343,7 @@ if uploaded_file is not None:
                                     ),
                                     metrics={
                                         "Sample Size (n)": int(model_conv.nobs),
+                                        "Outcome Transformation": outcome_transformation,
                                         "R-squared": f"{model_conv.rsquared:.4f}",
                                         "Adjusted R-squared": f"{model_conv.rsquared_adj:.4f}",
                                         "F-statistic": f"{model_conv.fvalue:.4f}",
