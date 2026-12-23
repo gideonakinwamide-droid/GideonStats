@@ -3098,6 +3098,24 @@ if uploaded_file is not None:
                                 default=available_predictors[:2],
                                 key="multiple_x"
                             )
+                                                    outcome_transformation = st.selectbox(
+                            "Select outcome transformation",
+                            [
+                                "No transformation",
+                                "Log(1 + Y)",
+                                "Natural Log (ln Y)",
+                                "Square Root (√Y)"
+                            ],
+                            index=0,
+                            key="linear_outcome_transformation"
+                        )
+
+                        if outcome_transformation != "No transformation":
+                            st.info(
+                                f"The dependent variable will be transformed "
+                                f"using: {outcome_transformation}. "
+                                "The original dataset will remain unchanged."
+                            )
 
                         if predictors:
 
