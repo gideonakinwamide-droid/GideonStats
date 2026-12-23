@@ -3719,7 +3719,7 @@ if uploaded_file is not None:
                                     try:
                                         mixed_model = smf.mixedlm(
                                             formula=(
-                                                f"Q('{dependent}') ~ "
+                                                "Q('__mixed_outcome__') ~ "
                                                 + " + ".join(
                                                     [
                                                         f"C(Q('{p}'))"
