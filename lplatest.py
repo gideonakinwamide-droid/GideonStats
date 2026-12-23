@@ -3440,7 +3440,76 @@ if uploaded_file is not None:
 
                         else:
                             st.warning("Select a binary dependent variable with exactly two distinct categories.")
+                        # =========================================================
+            # MIXED-EFFECTS REGRESSION
+            # =========================================================
 
+            enable_mixed = st.checkbox(
+                "I want to perform Mixed-Effects Regression",
+                value=False,
+                key="enable_mixed_effects"
+            )
+
+            if enable_mixed:
+                with st.expander("Mixed-Effects Regression", expanded=True):
+
+                    st.subheader("1. Procedure & Purpose")
+
+                    st.write(
+                        "**Mixed-Effects Regression**: Used when observations "
+                        "are grouped or clustered, allowing the model to account "
+                        "for variation between groups while estimating the "
+                        "relationships between predictors and the outcome."
+                    )
+
+                    st.info(
+                        "Examples of grouping variables include hospitals, "
+                        "schools, geographical locations, companies, fields, "
+                        "and individual subjects."
+                    )
+
+                    if data is None or data.empty:
+                        st.warning("Please upload a dataset before proceeding.")
+
+                    else:
+                        st.subheader("2. Select Model Variables")
+
+                        all_columns = data.columns.tolist()
+
+                        numeric_columns = data.select_dtypes(
+                            include=np.number
+                        ).columns.tolist()
+
+                        dependent = st.selectbox(
+                            "Select Dependent Variable (Outcome)",
+                            options=numeric_columns,
+                            key="mixed_dependent"
+                        )
+
+                        grouping_options = [
+                            col for col in all_columns
+                            if col != dependent
+                            and data[col].nunique(dropna=True) > 1
+                        ]
+
+                        group_variable = st.selectbox(
+                            "Select Grouping Variable",
+                            options=grouping_options,
+                            key="mixed_group"
+                        )
+
+                        predictor_options = [
+                            col for col in all_columns
+                            if col not in [dependent, group_variable]
+                            and data[col].nunique(dropna=True) > 1
+                        ]
+
+                        predictors = st.multiselect(
+                            "Select Fixed-Effect Predictors",
+                            options=predictor_options,
+                            key="mixed_predictors"
+                        )
+            
                         # =========================================================
             # SURVIVAL ANALYSIS
             # =========================================================
