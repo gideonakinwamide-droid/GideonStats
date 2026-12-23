@@ -3617,6 +3617,14 @@ if uploaded_file is not None:
                             )
 
                             mixed_data = mixed_data.dropna().copy()
+                            # Centre Year to improve numerical stability
+                            if "Year" in mixed_data.columns:
+                                mixed_data["Year_c"] = (
+                                    pd.to_numeric(
+                                        mixed_data["Year"],
+                                        errors="coerce"
+                                    ) - 2018
+                                )
 
                             # Preserve the original outcome
                             mixed_data["__mixed_outcome__"] = (
