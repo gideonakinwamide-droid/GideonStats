@@ -3148,6 +3148,31 @@ if uploaded_file is not None:
                             X = X.loc[valid_rows]
                             Y = Y.loc[valid_rows]
 
+                            # Apply selected outcome transformation
+                            if outcome_transformation == "Log(1 + Y)":
+                                if (Y < 0).any():
+                                    raise ValueError(
+                                        "Log(1 + Y) requires non-negative "
+                                        "dependent-variable values."
+                                    )
+                                Y = np.log1p(Y)
+
+                            elif outcome_transformation == "Natural Log (ln Y)":
+                                if (Y <= 0).any():
+                                    raise ValueError(
+                                        "Natural logarithm requires "
+                                        "strictly positive values."
+                                    )
+                                Y = np.log(Y)
+
+                            elif outcome_transformation == "Square Root (√Y)":
+                                if (Y < 0).any():
+                                    raise ValueError(
+                                        "Square root transformation requires "
+                                        "non-negative values."
+                                    )
+                                Y = np.sqrt(Y)
+
                             X = sm.add_constant(X)
                             
                             try:
