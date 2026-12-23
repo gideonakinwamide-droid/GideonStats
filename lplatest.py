@@ -37,6 +37,7 @@ from scipy import stats
 from scipy.stats import t as t_dist, norm
 
 import statsmodels.api as sm
+import statsmodels.formula.api as smf
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.diagnostic import het_breuschpagan, het_white
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
