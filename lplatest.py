@@ -3130,9 +3130,7 @@ if uploaded_file is not None:
                             Y = Y.loc[valid_rows]
 
                             X = sm.add_constant(X)
-                            st.write("DEBUG - X columns after encoding:", X.columns.tolist())
-                            st.write("DEBUG - X data types:", X.dtypes.astype(str).to_dict())
-                            st.write("DEBUG - Non-numeric columns:", X.select_dtypes(exclude=np.number).columns.tolist())
+                            
                             try:
                                 model_conv = sm.OLS(Y, X).fit()
                                 model_robust = sm.OLS(Y, X).fit(cov_type='HC3')
