@@ -3113,10 +3113,10 @@ if uploaded_file is not None:
                             X = regression_data[predictors].copy()
 
                             # Convert categorical predictors into dummy variables
-                            categorical_vars = X.select_dtypes(
-                                include=["object", "category", "bool"]
-                            ).columns.tolist()
-
+                            categorical_vars = [
+                                col for col in predictors
+                                if col in regression_predictor_columns
+                            ]
                             X = pd.get_dummies(
                                 X,
                                 columns=categorical_vars,
