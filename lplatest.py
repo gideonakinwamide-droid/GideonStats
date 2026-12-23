@@ -3049,8 +3049,20 @@ if uploaded_file is not None:
 
                 numeric_columns = data.select_dtypes(include=np.number).columns.tolist()
 
-                if regression_type in ["Simple Linear Regression", "Multiple Linear Regression"]:
+regression_predictor_columns = [
+    col for col in data.columns
+    if col not in numeric_columns
+    and data[col].nunique(dropna=True) > 1
+    and (
+        pd.api.types.is_object_dtype(data[col])
+        or isinstance(data[col].dtype, pd.CategoricalDtype)
+        or pd.api.types.is_bool_dtype(data[col])
+    )
+]
 
+all_regression_predictors = numeric_columns + regression_predictor_columns
+
+                if regression_type in ["Simple Linear Regression", "Multiple Linear Regression"]:
                     st.subheader("1. Procedure & Purpose")
                     st.write(f"**{regression_type}**: Used to model the relationship between a continuous dependent variable (Y) and one or more independent predictor variables (X).")
 
