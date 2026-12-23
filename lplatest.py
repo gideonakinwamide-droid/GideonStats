@@ -3305,16 +3305,28 @@ if uploaded_file is not None:
                                         f"(β = {b:.4f}, {format_p_value(pv)}; {sig_str})"
                                     )
 
+                                outcome_description = (
+                                    f"the transformed outcome of '{dependent}' "
+                                    f"using {outcome_transformation}"
+                                    if outcome_transformation != "No transformation"
+                                    else f"'{dependent}'"
+                                )
+
                                 interp_ols = (
-                                    f"The {regression_type.lower()} model (n = {int(model_conv.nobs)}) explains "
-                                    f"{model_conv.rsquared * 100:.2f}% of the variance in '{dependent}' "
+                                    f"The {regression_type.lower()} model (n = {int(model_conv.nobs)}) "
+                                    f"explains {model_conv.rsquared * 100:.2f}% of the variance in "
+                                    f"{outcome_description} "
                                     f"(Adjusted R² = {model_conv.rsquared_adj:.4f}, "
                                     f"F = {model_conv.fvalue:.4f}, "
                                     f"{format_p_value(model_conv.f_pvalue)}). Specifically, "
                                     + "; ".join(pred_summaries) + "."
                                 )
-                                st.write(f"The model explains {model_conv.rsquared * 100:.2f}% of the variance in {dependent}.")
 
+                                st.write(
+                                    f"The model explains "
+                                    f"{model_conv.rsquared * 100:.2f}% of the variance in "
+                                    f"{outcome_description}."
+                                )
                                 register_completed_analysis(
                                     analysis_id=f"ols_{dependent}_on_{'_'.join(predictors)}",
                                     analysis_name=f"{regression_type}: {dependent} ~ {' + '.join(predictors)}",
