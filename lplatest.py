@@ -3075,10 +3075,15 @@ if uploaded_file is not None:
                             key="linear_y"
                         )
 
-                        available_predictors = [
-                            col for col in numeric_columns if col != dependent
-                        ]
-
+                        if regression_type == "Simple Linear Regression":
+                            available_predictors = [
+                                col for col in numeric_columns if col != dependent
+                            ]
+                        else:
+                            available_predictors = [
+                                col for col in all_regression_predictors
+                                if col != dependent
+                            ]
                         if regression_type == "Simple Linear Regression":
                             predictors = [
                                 st.selectbox(
