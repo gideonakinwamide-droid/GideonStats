@@ -3358,9 +3358,24 @@ if uploaded_file is not None:
                                     ],
                                     diagnostics=reg_diags,
                                     interpretation=interp_ols,
-                                    repro_code=f"X = sm.add_constant(data[{predictors}].dropna())\nmodel = sm.OLS(data['{dependent}'], X).fit(cov_type='HC3')"
-                                )
-
+                                    repro_code=(
+    f"Y = pd.to_numeric(data['{dependent}'], errors='coerce')\n"
+    f"# Outcome transformation: {outcome_transformation}\n"
+    + (
+        "Y = np.log1p(Y)\n"
+        if outcome_transformation == "Log(1 + Y)"
+        else
+        "Y = np.log(Y)\n"
+        if outcome_transformation == "Natural Log (ln Y)"
+        else
+        "Y = np.sqrt(Y)\n"
+        if outcome_transformation == "Square Root (√Y)"
+        else ""
+    )
+    + f"X = pd.get_dummies(data[{predictors}], drop_first=True, dtype=float)\n"
+    + "X = sm.add_constant(X)\n"
+    + "model = sm.OLS(Y, X).fit(cov_type='HC3')"
+)
                             except Exception as e:
                                 st.error(f"Regression could not be completed: {e}")
 
