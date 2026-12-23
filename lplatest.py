@@ -3336,7 +3336,11 @@ if uploaded_file is not None:
                                     source_label=analysis_source,
                                     variables=[dependent] + predictors,
                                     sample_size=int(model_conv.nobs),
-                                    methods="Ordinary Least Squares (OLS) with Conventional and HC3 Robust Standard Errors",
+                                    methods=(
+                                        "Ordinary Least Squares (OLS) with Conventional "
+                                        "and HC3 Robust Standard Errors; "
+                                        f"Outcome transformation: {outcome_transformation}"
+                                    ),
                                     metrics={
                                         "Sample Size (n)": int(model_conv.nobs),
                                         "R-squared": f"{model_conv.rsquared:.4f}",
