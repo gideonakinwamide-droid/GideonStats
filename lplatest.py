@@ -3044,6 +3044,7 @@ if uploaded_file is not None:
                     [
                         "Simple Linear Regression",
                         "Multiple Linear Regression",
+                        "Mixed-Effects Regression",
                         "Logistic Regression"
                     ]
                 )
@@ -3844,7 +3845,7 @@ if uploaded_file is not None:
 
                                         fixed_effects_table["95% CI Lower"] = (
                                             mixed_result.conf_int().loc[
-                                                fixed_effects_table.index, 0
+                                                fixed_effects_table.index, 0ti
                                             ]
                                         )
 
