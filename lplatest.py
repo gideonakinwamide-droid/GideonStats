@@ -3999,6 +3999,104 @@ if uploaded_file is not None:
 
                                         st.pyplot(fig)
                                         plt.close(fig)
+                                        
+                                        # ==========================================
+                                        # 7.5 RESIDUAL VARIANCE ASSESSMENT
+                                        # ==========================================
+
+                                        st.markdown(
+                                            "**7.5 Residual Variance Across "
+                                            "Fitted-Value Groups**"
+                                        )
+
+                                        # Create a diagnostic dataframe
+                                        residual_diagnostic = pd.DataFrame({
+                                            "Fitted": np.asarray(mixed_fitted),
+                                            "Residual": np.asarray(mixed_residuals)
+                                        })
+
+                                        # Divide fitted values into five groups
+                                        residual_diagnostic["Fitted Group"] = pd.qcut(
+                                            residual_diagnostic["Fitted"],
+                                            q=5,
+                                            duplicates="drop"
+                                        )
+
+                                        # Calculate residual variability per group
+                                        residual_spread = (
+                                            residual_diagnostic
+                                            .groupby(
+                                                "Fitted Group",
+                                                observed=True
+                                            )
+                                            .agg(
+                                                Observations=("Residual", "size"),
+                                                Mean_Fitted=("Fitted", "mean"),
+                                                Residual_SD=("Residual", "std"),
+                                                Mean_Absolute_Residual=(
+                                                    "Residual",
+                                                    lambda x: np.mean(np.abs(x))
+                                                )
+                                            )
+                                            .reset_index()
+                                        )
+
+                                        st.write(
+                                            "Residual variability across groups "
+                                            "of fitted values:"
+                                        )
+
+                                        st.dataframe(
+                                            residual_spread.round(4),
+                                            use_container_width=True
+                                        )
+
+                                        # Compare largest and smallest residual SD
+                                        valid_sd = residual_spread[
+                                            "Residual_SD"
+                                        ].dropna()
+
+                                        if len(valid_sd) >= 2:
+                                            smallest_sd = valid_sd.min()
+                                            largest_sd = valid_sd.max()
+
+                                            if smallest_sd > 0:
+                                                spread_ratio = (
+                                                    largest_sd / smallest_sd
+                                                )
+
+                                                st.write(
+                                                    "**Largest-to-smallest "
+                                                    f"residual SD ratio:** "
+                                                    f"{spread_ratio:.3f}"
+                                                )
+
+                                                if spread_ratio < 1.5:
+                                                    st.success(
+                                                        "Residual variability "
+                                                        "appears relatively stable "
+                                                        "across fitted-value groups."
+                                                    )
+                                                else:
+                                                    st.warning(
+                                                        "Residual variability "
+                                                        "differs across fitted-value "
+                                                        "groups. This may indicate "
+                                                        "heteroscedasticity and "
+                                                        "requires further assessment."
+                                                    )
+                                            else:
+                                                st.info(
+                                                    "The residual SD comparison "
+                                                    "could not be calculated "
+                                                    "because the smallest SD is zero."
+                                                )
+                                        else:
+                                            st.info(
+                                                "Insufficient variation to compare "
+                                                "residual variability across groups."
+                                            )
+
 
 
                                     except Exception as e:
