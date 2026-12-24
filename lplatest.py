@@ -3392,8 +3392,7 @@ if uploaded_file is not None:
                                             "stats.spearmanr(time_values, "
                                             "period_mean_values)"
                                         )
-                                    )
-
+                                    ),
 
                                     st.caption(
                                         "This evaluates the monotonic "
