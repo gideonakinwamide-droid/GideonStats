@@ -11,3 +11,5 @@ pyreadstat
 lifelines
 python-docx
 reportlab
+folium
+streamlit-folium
