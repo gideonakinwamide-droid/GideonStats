@@ -3034,6 +3034,263 @@ if uploaded_file is not None:
                             )
 
                 st.success("Selected statistical procedure completed.")
+                
+            
+            # =========================================================
+            # TEMPORAL ANALYSIS
+            # =========================================================
+
+            with st.expander(
+                "Temporal Analysis",
+                expanded=False
+            ):
+
+                st.subheader("Temporal Distribution and Trend Analysis")
+
+                if data is None or data.empty:
+                    st.warning("Please upload a dataset before proceeding.")
+
+                else:
+                    all_columns = data.columns.tolist()
+
+                    time_variable = st.selectbox(
+                        "Select time variable",
+                        all_columns,
+                        key="temporal_time_variable"
+                    )
+
+                    numeric_variables = data.select_dtypes(
+                        include=np.number
+                    ).columns.tolist()
+
+                    if not numeric_variables:
+                        st.warning(
+                            "No numerical variables were found in the dataset."
+                        )
+
+                    else:
+                        outcome_variable = st.selectbox(
+                            "Select numerical outcome variable",
+                            numeric_variables,
+                            key="temporal_outcome_variable"
+                        )
+
+                        time_grouping = st.selectbox(
+                            "Select time grouping",
+                            [
+                                "Yearly",
+                                "Quarterly",
+                                "Monthly",
+                                "Weekly",
+                                "Daily"
+                            ],
+                            key="temporal_grouping"
+                        )
+
+                        run_temporal = st.button(
+                            "Run Temporal Analysis",
+                            key="run_temporal_analysis"
+                        )
+
+                        if run_temporal:
+
+                            temporal_data = data[
+                                [time_variable, outcome_variable]
+                            ].copy()
+
+                            temporal_data[outcome_variable] = pd.to_numeric(
+                                temporal_data[outcome_variable],
+                                errors="coerce"
+                            )
+
+                            # Convert time variable into dates or periods
+                            if pd.api.types.is_numeric_dtype(
+                                temporal_data[time_variable]
+                            ):
+                                temporal_data["_time"] = pd.to_numeric(
+                                    temporal_data[time_variable],
+                                    errors="coerce"
+                                )
+
+                                if time_grouping != "Yearly":
+                                    st.error(
+                                        "Quarterly, monthly, weekly and daily "
+                                        "grouping require a date variable. "
+                                        "Please select a date column."
+                                    )
+                                    st.stop()
+
+                                temporal_data["_period"] = (
+                                    temporal_data["_time"].astype("Int64")
+                                )
+
+                            else:
+                                temporal_data["_time"] = pd.to_datetime(
+                                    temporal_data[time_variable],
+                                    errors="coerce"
+                                )
+
+                                frequency_map = {
+                                    "Yearly": "Y",
+                                    "Quarterly": "Q",
+                                    "Monthly": "M",
+                                    "Weekly": "W",
+                                    "Daily": "D"
+                                }
+
+                                temporal_data["_period"] = (
+                                    temporal_data["_time"]
+                                    .dt.to_period(
+                                        frequency_map[time_grouping]
+                                    )
+                                    .astype(str)
+                                )
+
+                            temporal_data = temporal_data.dropna(
+                                subset=[
+                                    "_period",
+                                    outcome_variable
+                                ]
+                            )
+
+                            if temporal_data.empty:
+                                st.warning(
+                                    "No valid observations remain after "
+                                    "processing the selected variables."
+                                )
+
+                            else:
+                                # --------------------------------------
+                                # 1. Periodic Descriptive Statistics
+                                # --------------------------------------
+
+                                st.markdown(
+                                    "**1. Periodic Descriptive Statistics**"
+                                )
+
+                                temporal_summary = (
+                                    temporal_data
+                                    .groupby("_period")[outcome_variable]
+                                    .agg(
+                                        Observations="count",
+                                        Total="sum",
+                                        Mean="mean",
+                                        Median="median",
+                                        Standard_Deviation="std",
+                                        Minimum="min",
+                                        Maximum="max",
+                                        Zero_Count=lambda x: (x == 0).sum()
+                                    )
+                                    .reset_index()
+                                )
+
+                                temporal_summary["Zero_Percentage"] = (
+                                    temporal_summary["Zero_Count"]
+                                    / temporal_summary["Observations"]
+                                ) * 100
+
+                                temporal_summary = temporal_summary.rename(
+                                    columns={
+                                        "_period": "Time Period",
+                                        "Zero_Count": "Zero Observations",
+                                        "Zero_Percentage": "Zero (%)"
+                                    }
+                                )
+
+                                st.dataframe(
+                                    temporal_summary.round(4),
+                                    use_container_width=True
+                                )
+
+                                # --------------------------------------
+                                # 2. Trend Visualisation
+                                # --------------------------------------
+
+                                st.markdown(
+                                    "**2. Trend of Outcome Variable**"
+                                )
+
+                                fig, ax = plt.subplots(figsize=(10, 5))
+
+                                ax.plot(
+                                    temporal_summary["Time Period"].astype(str),
+                                    temporal_summary["Mean"],
+                                    marker="o"
+                                )
+
+                                ax.set_xlabel("Time Period")
+                                ax.set_ylabel(
+                                    f"Mean {outcome_variable}"
+                                )
+                                ax.set_title(
+                                    f"Mean {outcome_variable} Over Time"
+                                )
+                                ax.tick_params(
+                                    axis="x",
+                                    rotation=45
+                                )
+                                ax.grid(alpha=0.3)
+
+                                st.pyplot(fig)
+                                plt.close(fig)
+
+                                # --------------------------------------
+                                # 3. Spearman Rank Correlation
+                                # --------------------------------------
+
+                                st.markdown(
+                                    "**3. Spearman Rank Correlation**"
+                                )
+
+                                if len(temporal_summary) >= 3:
+
+                                    trend_data = temporal_summary[
+                                        ["Time Period", "Mean"]
+                                    ].copy()
+
+                                    trend_data["_numeric_time"] = np.arange(
+                                        len(trend_data)
+                                    )
+
+                                    spearman_result = stats.spearmanr(
+                                        trend_data["_numeric_time"],
+                                        trend_data["Mean"]
+                                    )
+
+                                    correlation_table = pd.DataFrame({
+                                        "Statistic": [
+                                            "Spearman Correlation",
+                                            "P-value",
+                                            "Number of Time Periods"
+                                        ],
+                                        "Value": [
+                                            round(
+                                                spearman_result.statistic,
+                                                4
+                                            ),
+                                            format_p_value(
+                                                spearman_result.pvalue
+                                            ),
+                                            len(trend_data)
+                                        ]
+                                    })
+
+                                    st.dataframe(
+                                        correlation_table,
+                                        use_container_width=True
+                                    )
+
+                                    st.caption(
+                                        "This evaluates the monotonic "
+                                        "association between time and the "
+                                        "periodic mean of the selected outcome."
+                                    )
+
+                                else:
+                                    st.info(
+                                        "At least three time periods are "
+                                        "required for Spearman correlation."
+                                    )
 
             # =========================================================
             # REGRESSION ANALYSIS
