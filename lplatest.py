@@ -3335,12 +3335,59 @@ if uploaded_file is not None:
                                             ),
                                             "df": correlation_table
                                         }],
-                                        interpretation=(
-                                            "The Spearman correlation assesses "
-                                            "the monotonic association between "
-                                            "time and the period-level mean "
-                                            f"of {outcome_variable}."
-                                        ),
+                                    rho = spearman_result.statistic
+                                    p_value = spearman_result.pvalue
+
+                                    # Determine direction
+                                    if rho > 0:
+                                        direction = "positive"
+                                        trend = "increased"
+                                    elif rho < 0:
+                                        direction = "negative"
+                                        trend = "decreased"
+                                    else:
+                                        direction = "no"
+                                        trend = "showed no consistent"
+
+                                    # Determine strength
+                                    abs_rho = abs(rho)
+
+                                    if abs_rho < 0.20:
+                                        strength = "negligible"
+                                    elif abs_rho < 0.40:
+                                        strength = "weak"
+                                    elif abs_rho < 0.60:
+                                        strength = "moderate"
+                                    elif abs_rho < 0.80:
+                                        strength = "strong"
+                                    else:
+                                        strength = "very strong"
+
+                                    # Determine statistical significance
+                                    if p_value < 0.05:
+                                        significance = (
+                                            "statistically significant "
+                                            "at the 5% significance level"
+                                        )
+                                    else:
+                                        significance = (
+                                            "not statistically significant "
+                                            "at the 5% significance level"
+                                        )
+
+                                    spearman_interpretation = (
+                                        f"Spearman's rank correlation revealed "
+                                        f"a {strength} {direction} monotonic "
+                                        f"association between time and the "
+                                        f"period-level mean of {outcome_variable} "
+                                        f"(rho = {rho:.4f}, "
+                                        f"p = {format_p_value(p_value)}). "
+                                        f"This suggests that the period-level "
+                                        f"mean generally {trend} over the study "
+                                        f"period. The association was "
+                                        f"{significance}. The analysis was based "
+                                        f"on {len(trend_data)} time periods."
+                                    ),
                                         repro_code=(
                                             "stats.spearmanr(time_values, "
                                             "period_mean_values)"
