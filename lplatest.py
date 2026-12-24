@@ -11,6 +11,8 @@ import numpy as np
 import pyreadstat
 import matplotlib.pyplot as plt
 import seaborn as sns
+import folium
+from streamlit_folium import st_folium
 import io
 import docx
 import hashlib
