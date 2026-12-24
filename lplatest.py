@@ -3520,7 +3520,7 @@ if uploaded_file is not None:
             # MIXED-EFFECTS REGRESSION
             # =========================================================
 
-            elif regression_type == "Mixed-Effects Regression":
+                    elif regression_type == "Mixed-Effects Regression":
 
                     st.subheader("1. Procedure & Purpose")
 
