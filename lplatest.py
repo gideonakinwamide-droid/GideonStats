@@ -3291,6 +3291,230 @@ if uploaded_file is not None:
                                         "At least three time periods are "
                                         "required for Spearman correlation."
                                     )
+            
+                                # --------------------------------------
+                                # 4. Temporal Linear Regression
+                                # --------------------------------------
+
+                                st.markdown(
+                                    "**4. Temporal Linear Regression**"
+                                )
+
+                                if len(temporal_summary) >= 3:
+
+                                    trend_regression_data = temporal_summary[
+                                        ["Time Period", "Mean"]
+                                    ].copy()
+
+                                    # Convert time periods to a numerical
+                                    # time scale
+                                    if pd.api.types.is_numeric_dtype(
+                                        trend_regression_data["Time Period"]
+                                    ):
+                                        trend_regression_data["_time_numeric"] = (
+                                            pd.to_numeric(
+                                                trend_regression_data["Time Period"],
+                                                errors="coerce"
+                                            )
+                                        )
+
+                                    else:
+                                        period_index = pd.PeriodIndex(
+                                            trend_regression_data["Time Period"],
+                                            freq=frequency_map[time_grouping]
+                                        )
+
+                                        trend_regression_data["_time_numeric"] = (
+                                            period_index.asi8.astype(float)
+                                        )
+
+                                    trend_regression_data["Mean"] = pd.to_numeric(
+                                        trend_regression_data["Mean"],
+                                        errors="coerce"
+                                    )
+
+                                    trend_regression_data = (
+                                        trend_regression_data.replace(
+                                            [np.inf, -np.inf],
+                                            np.nan
+                                        ).dropna(
+                                            subset=["_time_numeric", "Mean"]
+                                        )
+                                    )
+
+                                    if len(trend_regression_data) >= 3:
+
+                                        X_trend = sm.add_constant(
+                                            trend_regression_data[
+                                                ["_time_numeric"]
+                                            ]
+                                        )
+
+                                        y_trend = trend_regression_data["Mean"]
+
+                                        temporal_model = sm.OLS(
+                                            y_trend,
+                                            X_trend
+                                        ).fit()
+
+                                        slope = temporal_model.params[
+                                            "_time_numeric"
+                                        ]
+
+                                        slope_ci = temporal_model.conf_int().loc[
+                                            "_time_numeric"
+                                        ]
+
+                                        st.markdown(
+                                            "**Regression Model Results**"
+                                        )
+
+                                        temporal_regression_table = pd.DataFrame({
+                                            "Statistic": [
+                                                "Intercept",
+                                                "Time Coefficient (Slope)",
+                                                "Standard Error",
+                                                "P-value",
+                                                "95% CI Lower",
+                                                "95% CI Upper",
+                                                "R-squared",
+                                                "Adjusted R-squared",
+                                                "F-statistic",
+                                                "AIC",
+                                                "BIC",
+                                                "Number of Time Periods"
+                                            ],
+                                            "Value": [
+                                                f"{temporal_model.params['const']:.4f}",
+                                                f"{slope:.4f}",
+                                                f"{temporal_model.bse['_time_numeric']:.4f}",
+                                                format_p_value(
+                                                    temporal_model.pvalues[
+                                                        "_time_numeric"
+                                                    ]
+                                                ),
+                                                f"{slope_ci.iloc[0]:.4f}",
+                                                f"{slope_ci.iloc[1]:.4f}",
+                                                f"{temporal_model.rsquared:.4f}",
+                                                f"{temporal_model.rsquared_adj:.4f}",
+                                                f"{temporal_model.fvalue:.4f}",
+                                                f"{temporal_model.aic:.2f}",
+                                                f"{temporal_model.bic:.2f}",
+                                                len(trend_regression_data)
+                                            ]
+                                        })
+
+                                        st.dataframe(
+                                            temporal_regression_table,
+                                            use_container_width=True
+                                        )
+
+                                        # ----------------------------------
+                                        # Regression Trend Plot
+                                        # ----------------------------------
+
+                                        st.markdown(
+                                            "**Observed and Estimated Temporal Trend**"
+                                        )
+
+                                        predicted_values = temporal_model.predict(
+                                            X_trend
+                                        )
+
+                                        fig, ax = plt.subplots(figsize=(10, 5))
+
+                                        ax.scatter(
+                                            trend_regression_data["_time_numeric"],
+                                            y_trend,
+                                            label="Observed Period Mean"
+                                        )
+
+                                        ax.plot(
+                                            trend_regression_data["_time_numeric"],
+                                            predicted_values,
+                                            linestyle="--",
+                                            marker="o",
+                                            label="Fitted Linear Trend"
+                                        )
+
+                                        ax.set_xlabel("Time")
+                                        ax.set_ylabel(
+                                            f"Mean {outcome_variable}"
+                                        )
+
+                                        ax.set_title(
+                                            f"Linear Temporal Trend of "
+                                            f"{outcome_variable}"
+                                        )
+
+                                        ax.legend()
+                                        ax.grid(alpha=0.3)
+
+                                        st.pyplot(fig)
+                                        plt.close(fig)
+
+                                        # ----------------------------------
+                                        # Interpretation
+                                        # ----------------------------------
+
+                                        st.markdown(
+                                            "**Interpretation**"
+                                        )
+
+                                        if slope > 0:
+                                            trend_direction = "increasing"
+                                        elif slope < 0:
+                                            trend_direction = "decreasing"
+                                        else:
+                                            trend_direction = "unchanged"
+
+                                        st.write(
+                                            f"The estimated temporal trend "
+                                            f"is {trend_direction}. The "
+                                            f"period-level mean changes by "
+                                            f"{slope:.4f} units per time "
+                                            f"unit, on average."
+                                        )
+
+                                        if temporal_model.pvalues[
+                                            "_time_numeric"
+                                        ] < 0.05:
+                                            st.write(
+                                                "The temporal trend is "
+                                                "statistically significant "
+                                                "at the 5% significance level."
+                                            )
+                                        else:
+                                            st.write(
+                                                "There is insufficient "
+                                                "statistical evidence of a "
+                                                "linear temporal trend at "
+                                                "the 5% significance level."
+                                            )
+
+                                        st.caption(
+                                            "This regression uses aggregated "
+                                            "period-level means. Its standard "
+                                            "errors do not account for "
+                                            "within-field dependence in the "
+                                            "original observations. Interpret "
+                                            "the result as an aggregate trend, "
+                                            "not as a substitute for a "
+                                            "mixed-effects model."
+                                        )
+
+                                    else:
+                                        st.warning(
+                                            "Insufficient valid time periods "
+                                            "for temporal regression."
+                                        )
+
+                                else:
+                                    st.info(
+                                        "At least three time periods are "
+                                        "required for temporal regression."
+                                    )
+
 
             # =========================================================
             # REGRESSION ANALYSIS
