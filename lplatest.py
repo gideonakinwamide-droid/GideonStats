@@ -3895,6 +3895,84 @@ if uploaded_file is not None:
                                 f"Repeated site observations: "
                                 f"**{repeated_site_rows}**"
                             )
+                            # ------------------------------------------
+                            # SITE-COORDINATE CONSISTENCY CHECK
+                            # ------------------------------------------
+
+                            st.subheader(
+                                "Site-Coordinate Consistency Check"
+                            )
+
+                            consistency_data = data.loc[
+                                valid_coordinates,
+                                [
+                                    site_variable,
+                                    latitude_variable,
+                                    longitude_variable
+                                ]
+                            ].copy()
+
+                            consistency_data["_latitude"] = pd.to_numeric(
+                                consistency_data[latitude_variable],
+                                errors="coerce"
+                            )
+
+                            consistency_data["_longitude"] = pd.to_numeric(
+                                consistency_data[longitude_variable],
+                                errors="coerce"
+                            )
+
+                            consistency_data = consistency_data.dropna(
+                                subset=[
+                                    site_variable,
+                                    "_latitude",
+                                    "_longitude"
+                                ]
+                            )
+
+                            site_coordinate_counts = (
+                                consistency_data
+                                .groupby(site_variable)
+                                .apply(
+                                    lambda x: x[
+                                        ["_latitude", "_longitude"]
+                                    ].drop_duplicates().shape[0]
+                                )
+                            )
+
+                            sites_with_multiple_coordinates = int(
+                                (site_coordinate_counts > 1).sum()
+                            )
+
+                            coordinate_site_counts = (
+                                consistency_data
+                                .groupby(
+                                    ["_latitude", "_longitude"]
+                                )[site_variable]
+                                .nunique()
+                            )
+
+                            coordinates_with_multiple_sites = int(
+                                (coordinate_site_counts > 1).sum()
+                            )
+
+                            col1, col2 = st.columns(2)
+
+                            col1.metric(
+                                "Sites with Multiple Coordinates",
+                                sites_with_multiple_coordinates
+                            )
+
+                            col2.metric(
+                                "Coordinates with Multiple Sites",
+                                coordinates_with_multiple_sites
+                            )
+
+                            st.caption(
+                                "These are diagnostic counts. Multiple "
+                                "coordinates per field or multiple fields "
+                                "at one coordinate may be legitimate."
+                            )
 
                         else:
                             st.info(
