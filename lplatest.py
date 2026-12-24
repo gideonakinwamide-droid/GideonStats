@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import folium
 from streamlit_folium import st_folium
+from folium.plugins import MarkerCluster
 import io
 import docx
 import hashlib
@@ -3982,6 +3983,186 @@ if uploaded_file is not None:
                                 "Unique coordinate pairs will be used "
                                 "to identify geographical locations."
                             )
+                            
+                        # ==========================================
+                        # INTERACTIVE GEOGRAPHICAL MAP
+                        # ==========================================
+
+                        st.subheader("Interactive Geographical Map")
+
+                        numeric_columns = data.select_dtypes(
+                            include=np.number
+                        ).columns.tolist()
+
+                        if not numeric_columns:
+                            st.warning(
+                                "No numerical variables are available "
+                                "for geographical mapping."
+                            )
+
+                        else:
+                            map_outcome = st.selectbox(
+                                "Select variable to display on the map",
+                                numeric_columns,
+                                key="geo_map_outcome"
+                            )
+
+                            aggregation_method = st.selectbox(
+                                "Select aggregation method",
+                                ["Mean", "Median", "Total", "Maximum"],
+                                key="geo_map_aggregation"
+                            )
+
+                            group_options = ["None"] + [
+                                col for col in data.columns
+                                if col not in [
+                                    latitude_variable,
+                                    longitude_variable
+                                ]
+                            ]
+
+                            map_group = st.selectbox(
+                                "Select grouping variable (Optional)",
+                                group_options,
+                                key="geo_map_group"
+                            )
+
+                            map_data = data.loc[
+                                valid_coordinates
+                            ].copy()
+
+                            map_data["_latitude"] = pd.to_numeric(
+                                map_data[latitude_variable],
+                                errors="coerce"
+                            )
+
+                            map_data["_longitude"] = pd.to_numeric(
+                                map_data[longitude_variable],
+                                errors="coerce"
+                            )
+
+                            map_data["_map_value"] = pd.to_numeric(
+                                map_data[map_outcome],
+                                errors="coerce"
+                            )
+
+                            map_data = map_data.dropna(
+                                subset=[
+                                    "_latitude",
+                                    "_longitude",
+                                    "_map_value"
+                                ]
+                            )
+
+                            aggregation_functions = {
+                                "Mean": "mean",
+                                "Median": "median",
+                                "Total": "sum",
+                                "Maximum": "max"
+                            }
+
+                            aggregation = aggregation_functions[
+                                aggregation_method
+                            ]
+
+                            grouping_columns = [
+                                "_latitude",
+                                "_longitude"
+                            ]
+
+                            if map_group != "None":
+                                grouping_columns.append(map_group)
+
+                            map_summary = (
+                                map_data
+                                .groupby(
+                                    grouping_columns,
+                                    dropna=False
+                                )
+                                .agg(
+                                    Map_Value=("_map_value", aggregation),
+                                    Observations=("_map_value", "size")
+                                )
+                                .reset_index()
+                            )
+
+                            if not map_summary.empty:
+
+                                center_lat = map_summary[
+                                    "_latitude"
+                                ].mean()
+
+                                center_lon = map_summary[
+                                    "_longitude"
+                                ].mean()
+
+                                geo_map = folium.Map(
+                                    location=[
+                                        center_lat,
+                                        center_lon
+                                    ],
+                                    zoom_start=6,
+                                    control_scale=True
+                                )
+
+                                marker_cluster = MarkerCluster()
+                                marker_cluster.add_to(geo_map)
+
+                                for _, row in map_summary.iterrows():
+
+                                    popup_text = (
+                                        f"Latitude: {row['_latitude']:.5f}<br>"
+                                        f"Longitude: {row['_longitude']:.5f}<br>"
+                                        f"{map_outcome}: "
+                                        f"{row['Map_Value']:.4f}<br>"
+                                        f"Observations: "
+                                        f"{int(row['Observations'])}"
+                                    )
+
+                                    if map_group != "None":
+                                        popup_text += (
+                                            f"<br>{map_group}: "
+                                            f"{row[map_group]}"
+                                        )
+
+                                    folium.CircleMarker(
+                                        location=[
+                                            row["_latitude"],
+                                            row["_longitude"]
+                                        ],
+                                        radius=5,
+                                        color="blue",
+                                        fill=True,
+                                        fill_opacity=0.7,
+                                        popup=folium.Popup(
+                                            popup_text,
+                                            max_width=300
+                                        ),
+                                        tooltip=(
+                                            f"{map_outcome}: "
+                                            f"{row['Map_Value']:.4f}"
+                                        )
+                                    ).add_to(marker_cluster)
+
+                                st_folium(
+                                    geo_map,
+                                    width=None,
+                                    height=600,
+                                    key="geographical_map"
+                                )
+
+                                st.caption(
+                                    f"Map displays {len(map_summary)} "
+                                    f"aggregated coordinate locations. "
+                                    f"Aggregation: {aggregation_method}."
+                                )
+
+                            else:
+                                st.warning(
+                                    "No valid geographical observations "
+                                    "are available to display."
+                                )
+
 
 
             # =========================================================
