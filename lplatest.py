@@ -3750,10 +3750,55 @@ if uploaded_file is not None:
                                             re_formula="1"
                                         )
 
-                                        mixed_result = mixed_model.fit(
-                                            reml=False,
-                                            method="lbfgs")
+                                        mixed_result = None
+                                        selected_mixed_method = None
+                                        candidate_methods = [
+                                            "bfgs", "powell", "nm", "cg", "lbfgs"
+                                        ]
 
+                                        for opt_method in candidate_methods:
+                                            try:
+                                                candidate_fit = mixed_model.fit(
+                                                    reml=False,
+                                                    method=opt_method,
+                                                    maxiter=500
+                                                )
+
+                                                cov_val = float(
+                                                    candidate_fit.cov_re.iloc[0, 0]
+                                                )
+
+                                                se_ok = (
+                                                    candidate_fit.bse_fe is not None
+                                                    and np.isfinite(
+                                                        candidate_fit.bse_fe
+                                                    ).all()
+                                                )
+
+                                                llf_ok = np.isfinite(
+                                                    float(candidate_fit.llf)
+                                                )
+
+                                                if (
+                                                    bool(candidate_fit.converged)
+                                                    and llf_ok
+                                                    and cov_val > 1e-6
+                                                    and se_ok
+                                                ):
+                                                    mixed_result = candidate_fit
+                                                    selected_mixed_method = opt_method
+                                                    break
+
+                                            except Exception:
+                                                continue
+
+                                        if mixed_result is None:
+                                            raise RuntimeError(
+                                                "No candidate optimiser produced "
+                                                "a converged model with finite "
+                                                "likelihood, valid standard errors "
+                                                "and positive random-effect variance."
+                                            )
                                         st.success(
                                             "Mixed-effects model fitted successfully."
                                         )
