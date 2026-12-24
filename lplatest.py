@@ -3520,14 +3520,7 @@ if uploaded_file is not None:
             # MIXED-EFFECTS REGRESSION
             # =========================================================
 
-            enable_mixed = st.checkbox(
-                "I want to perform Mixed-Effects Regression",
-                value=False,
-                key="enable_mixed_effects"
-            )
-
-            if enable_mixed:
-                with st.expander("Mixed-Effects Regression", expanded=True):
+            elif regression_type == "Mixed-Effects Regression":
 
                     st.subheader("1. Procedure & Purpose")
 
