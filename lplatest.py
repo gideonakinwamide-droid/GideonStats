@@ -3891,6 +3891,115 @@ if uploaded_file is not None:
                                             variance_table.round(4),
                                             use_container_width=True
                                         )
+                                        
+                                        # ==========================================
+                                        # 7. MIXED-EFFECTS MODEL DIAGNOSTICS
+                                        # ==========================================
+
+                                        st.subheader("7. Model Diagnostics")
+
+                                        # Extract residuals and fitted values
+                                        mixed_residuals = mixed_result.resid
+                                        mixed_fitted = mixed_result.fittedvalues
+
+                                        # ------------------------------------------
+                                        # 7.1 Residuals versus Fitted Values
+                                        # ------------------------------------------
+                                        st.markdown("**7.1 Residuals versus Fitted Values**")
+
+                                        fig, ax = plt.subplots(figsize=(8, 5))
+
+                                        ax.scatter(
+                                            mixed_fitted,
+                                            mixed_residuals,
+                                            alpha=0.5
+                                        )
+
+                                        ax.axhline(
+                                            y=0,
+                                            linestyle="--",
+                                            linewidth=1
+                                        )
+
+                                        ax.set_xlabel("Fitted Values")
+                                        ax.set_ylabel("Residuals")
+                                        ax.set_title(
+                                            "Residuals versus Fitted Values"
+                                        )
+
+                                        st.pyplot(fig)
+                                        plt.close(fig)
+
+                                        # ------------------------------------------
+                                        # 7.2 Normal Q-Q Plot of Residuals
+                                        # ------------------------------------------
+                                        st.markdown("**7.2 Normal Q-Q Plot of Residuals**")
+
+                                        fig, ax = plt.subplots(figsize=(8, 5))
+
+                                        stats.probplot(
+                                            mixed_residuals,
+                                            dist="norm",
+                                            plot=ax
+                                        )
+
+                                        ax.set_title(
+                                            "Normal Q-Q Plot of Mixed-Model Residuals"
+                                        )
+
+                                        st.pyplot(fig)
+                                        plt.close(fig)
+
+                                        # ------------------------------------------
+                                        # 7.3 Histogram of Residuals
+                                        # ------------------------------------------
+                                        st.markdown("**7.3 Distribution of Residuals**")
+
+                                        fig, ax = plt.subplots(figsize=(8, 5))
+
+                                        sns.histplot(
+                                            mixed_residuals,
+                                            kde=True,
+                                            ax=ax
+                                        )
+
+                                        ax.set_xlabel("Residuals")
+                                        ax.set_ylabel("Frequency")
+                                        ax.set_title(
+                                            "Distribution of Mixed-Model Residuals"
+                                        )
+
+                                        st.pyplot(fig)
+                                        plt.close(fig)
+
+                                        # ------------------------------------------
+                                        # 7.4 Random Intercepts Q-Q Plot
+                                        # ------------------------------------------
+                                        st.markdown("**7.4 Random Intercepts Q-Q Plot**")
+
+                                        random_intercepts = [
+                                            float(np.asarray(effect).ravel()[0])
+                                            for effect in mixed_result.random_effects.values()
+                                        ]
+
+                                        fig, ax = plt.subplots(figsize=(8, 5))
+
+                                        stats.probplot(
+                                            random_intercepts,
+                                            dist="norm",
+                                            plot=ax
+                                        )
+
+                                        ax.set_title(
+                                            "Normal Q-Q Plot of Field Random Intercepts"
+                                        )
+
+                                        ax.set_xlabel("Theoretical Quantiles")
+                                        ax.set_ylabel("Sample Quantiles")
+
+                                        st.pyplot(fig)
+                                        plt.close(fig)
+
 
                                     except Exception as e:
                                         st.error(
