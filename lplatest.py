@@ -3294,47 +3294,6 @@ if uploaded_file is not None:
                                         correlation_table,
                                         use_container_width=True
                                     )
-                                    
-                                    register_completed_analysis(
-                                        analysis_id=(
-                                            f"spearman_temporal_{time_variable}_"
-                                            f"{outcome_variable}"
-                                        ),
-                                        analysis_name=(
-                                            f"Temporal Spearman Correlation: "
-                                            f"{outcome_variable} over time"
-                                        ),
-                                        category="Temporal Analysis",
-                                        dataset_sig=upload_signature,
-                                        state_hash=current_state_hash,
-                                        source_label=analysis_source,
-                                        variables=[
-                                            time_variable,
-                                            outcome_variable
-                                        ],
-                                        sample_size=len(trend_data),
-                                        methods=(
-                                            "Spearman Rank Correlation "
-                                            "using period-level mean values"
-                                        ),
-                                        metrics={
-                                            "Spearman Correlation": (
-                                                f"{spearman_result.statistic:.4f}"
-                                            ),
-                                            "P-value": format_p_value(
-                                                spearman_result.pvalue
-                                            ),
-                                            "Number of Time Periods": (
-                                                len(trend_data)
-                                            )
-                                        },
-                                        tables=[{
-                                            "title": (
-                                                "Temporal Spearman "
-                                                "Correlation Results"
-                                            ),
-                                            "df": correlation_table
-                                        }],
                                     rho = spearman_result.statistic
                                     p_value = spearman_result.pvalue
 
@@ -3387,13 +3346,55 @@ if uploaded_file is not None:
                                         f"period. The association was "
                                         f"{significance}. The analysis was based "
                                         f"on {len(trend_data)} time periods."
-                                    ),
+                                    )
+                                    register_completed_analysis(
+                                        analysis_id=(
+                                            f"spearman_temporal_{time_variable}_"
+                                            f"{outcome_variable}"
+                                        ),
+                                        analysis_name=(
+                                            f"Temporal Spearman Correlation: "
+                                            f"{outcome_variable} over time"
+                                        ),
+                                        category="Temporal Analysis",
+                                        dataset_sig=upload_signature,
+                                        state_hash=current_state_hash,
+                                        source_label=analysis_source,
+                                        variables=[
+                                            time_variable,
+                                            outcome_variable
+                                        ],
+                                        sample_size=len(trend_data),
+                                        methods=(
+                                            "Spearman Rank Correlation "
+                                            "using period-level mean values"
+                                        ),
+                                        metrics={
+                                            "Spearman Correlation": (
+                                                f"{spearman_result.statistic:.4f}"
+                                            ),
+                                            "P-value": format_p_value(
+                                                spearman_result.pvalue
+                                            ),
+                                            "Number of Time Periods": (
+                                                len(trend_data)
+                                            )
+                                        },
+                                        tables=[{
+                                            "title": (
+                                                "Temporal Spearman "
+                                                "Correlation Results"
+                                            ),
+                                            
+                                            "df": correlation_table
+                                        }],
+                                        interpretation=spearman_interpretation,
                                         repro_code=(
                                             "stats.spearmanr(time_values, "
                                             "period_mean_values)"
                                         )
-                                    ),
-
+                                    )
+                                    
                                     st.caption(
                                         "This evaluates the monotonic "
                                         "association between time and the "
