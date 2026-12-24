@@ -3733,6 +3733,175 @@ if uploaded_file is not None:
                                         "At least three time periods are "
                                         "required for temporal regression."
                                     )
+            # =========================================================
+            # GEOGRAPHICAL ANALYSIS
+            # =========================================================
+
+            with st.expander(
+                "Geographical Analysis",
+                expanded=False
+            ):
+
+                st.subheader("Geographical Data Validation")
+
+                if data is None or data.empty:
+                    st.warning(
+                        "Please upload a dataset before proceeding."
+                    )
+
+                else:
+                    all_columns = data.columns.tolist()
+
+                    st.markdown(
+                        "Select the coordinate variables to assess "
+                        "the geographical structure of your dataset."
+                    )
+
+                    latitude_variable = st.selectbox(
+                        "Select Latitude Variable",
+                        all_columns,
+                        key="geo_latitude_variable"
+                    )
+
+                    longitude_variable = st.selectbox(
+                        "Select Longitude Variable",
+                        all_columns,
+                        key="geo_longitude_variable"
+                    )
+
+                    site_variable = st.selectbox(
+                        "Select Site Identifier (Optional)",
+                        ["None"] + all_columns,
+                        key="geo_site_variable"
+                    )
+
+                    # ------------------------------------------
+                    # COORDINATE VALIDATION
+                    # ------------------------------------------
+
+                    if latitude_variable == longitude_variable:
+                        st.error(
+                            "Latitude and longitude must be "
+                            "different variables."
+                        )
+
+                    else:
+                        geo_data = data[
+                            [latitude_variable, longitude_variable]
+                        ].copy()
+
+                        geo_data["_latitude"] = pd.to_numeric(
+                            geo_data[latitude_variable],
+                            errors="coerce"
+                        )
+
+                        geo_data["_longitude"] = pd.to_numeric(
+                            geo_data[longitude_variable],
+                            errors="coerce"
+                        )
+
+                        valid_coordinates = (
+                            geo_data["_latitude"].between(-90, 90)
+                            & geo_data["_longitude"].between(-180, 180)
+                        )
+
+                        missing_or_invalid = ~valid_coordinates
+
+                        valid_geo_data = geo_data[
+                            valid_coordinates
+                        ].copy()
+
+                        total_observations = len(geo_data)
+
+                        valid_observations = len(valid_geo_data)
+
+                        invalid_observations = int(
+                            missing_or_invalid.sum()
+                        )
+
+                        unique_coordinates = (
+                            valid_geo_data[
+                                ["_latitude", "_longitude"]
+                            ]
+                            .drop_duplicates()
+                            .shape[0]
+                        )
+
+                        repeated_coordinate_rows = (
+                            valid_observations - unique_coordinates
+                        )
+
+                        # ------------------------------------------
+                        # VALIDATION SUMMARY
+                        # ------------------------------------------
+
+                        st.subheader("Coordinate Validation Summary")
+
+                        col1, col2, col3 = st.columns(3)
+
+                        col1.metric(
+                            "Total Observations",
+                            total_observations
+                        )
+
+                        col2.metric(
+                            "Valid Coordinates",
+                            valid_observations
+                        )
+
+                        col3.metric(
+                            "Invalid Coordinates",
+                            invalid_observations
+                        )
+
+                        col4, col5 = st.columns(2)
+
+                        col4.metric(
+                            "Unique Coordinates",
+                            unique_coordinates
+                        )
+
+                        col5.metric(
+                            "Repeated Coordinate Rows",
+                            repeated_coordinate_rows
+                        )
+
+                        # ------------------------------------------
+                        # SITE IDENTIFICATION
+                        # ------------------------------------------
+
+                        st.subheader("Site Identification")
+
+                        if site_variable != "None":
+
+                            site_data = data.loc[
+                                valid_coordinates,
+                                site_variable
+                            ]
+
+                            unique_sites = site_data.nunique(
+                                dropna=True
+                            )
+
+                            repeated_site_rows = (
+                                site_data.notna().sum() - unique_sites
+                            )
+
+                            st.write(
+                                f"Unique site identifiers: **{unique_sites}**"
+                            )
+
+                            st.write(
+                                f"Repeated site observations: "
+                                f"**{repeated_site_rows}**"
+                            )
+
+                        else:
+                            st.info(
+                                "No site identifier was selected. "
+                                "Unique coordinate pairs will be used "
+                                "to identify geographical locations."
+                            )
 
 
             # =========================================================
