@@ -3520,9 +3520,9 @@ if uploaded_file is not None:
             # MIXED-EFFECTS REGRESSION
             # =========================================================
 
-                    elif regression_type == "Mixed-Effects Regression":
+                elif regression_type == "Mixed-Effects Regression":
 
-                        st.subheader("1. Procedure & Purpose")
+                    st.subheader("1. Procedure & Purpose")
 
                     st.write(
                         "**Mixed-Effects Regression**: Used when observations "
@@ -3542,7 +3542,6 @@ if uploaded_file is not None:
 
                     else:
                         st.subheader("2. Select Model Variables")
-
                         all_columns = data.columns.tolist()
 
                         numeric_columns = data.select_dtypes(
