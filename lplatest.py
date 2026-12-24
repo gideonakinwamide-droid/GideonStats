@@ -3565,9 +3565,24 @@ if uploaded_file is not None:
                                         ax.legend()
                                         ax.grid(alpha=0.3)
 
+                                        # Save graph for Word and PDF reports
+                                        temporal_linear_trend_buffer = io.BytesIO()
+
+                                        fig.savefig(
+                                            temporal_linear_trend_buffer,
+                                            format="png",
+                                            dpi=300,
+                                            bbox_inches="tight"
+                                        )
+
+                                        temporal_linear_trend_png = (
+                                            temporal_linear_trend_buffer.getvalue()
+                                        )
+
+                                        temporal_linear_trend_buffer.close()
+
                                         st.pyplot(fig)
                                         plt.close(fig)
-
                                         # ----------------------------------
                                         # Interpretation
                                         # ----------------------------------
@@ -3678,13 +3693,20 @@ if uploaded_file is not None:
                                                     temporal_regression_table
                                                 )
                                             }],
-                                            figures=[{
-                                                "caption": (
-                                                    f"Temporal Trend of Mean "
-                                                    f"{outcome_variable} Over Time"
-                                                ),
-                                                "bytes": temporal_trend_png
-                                            }],
+                                            figures=[
+                                                {
+                                                    "caption": (
+                                                        f"Mean {outcome_variable} Over Time"
+                                                    ),
+                                                    "bytes": temporal_trend_png
+                                                },
+                                                {
+                                                    "caption": (
+                                                        f"Linear Temporal Trend of {outcome_variable}"
+                                                    ),
+                                                    "bytes": temporal_linear_trend_png
+                                                }
+                                            ],
                                             interpretation=(
                                                 f"The estimated temporal trend "
                                                 f"is {trend_direction}. The "
