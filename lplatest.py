@@ -3231,9 +3231,24 @@ if uploaded_file is not None:
                                 )
                                 ax.grid(alpha=0.3)
 
+                                # Save graph for Word and PDF reports
+                                temporal_trend_buffer = io.BytesIO()
+
+                                fig.savefig(
+                                    temporal_trend_buffer,
+                                    format="png",
+                                    dpi=300,
+                                    bbox_inches="tight"
+                                )
+
+                                temporal_trend_png = (
+                                    temporal_trend_buffer.getvalue()
+                                )
+
+                                temporal_trend_buffer.close()
+
                                 st.pyplot(fig)
                                 plt.close(fig)
-
                                 # --------------------------------------
                                 # 3. Spearman Rank Correlation
                                 # --------------------------------------
@@ -3615,6 +3630,13 @@ if uploaded_file is not None:
                                                 "df": (
                                                     temporal_regression_table
                                                 )
+                                            }],
+                                            figures=[{
+                                                "caption": (
+                                                    f"Temporal Trend of Mean "
+                                                    f"{outcome_variable} Over Time"
+                                                ),
+                                                "bytes": temporal_trend_png
                                             }],
                                             interpretation=(
                                                 f"The estimated temporal trend "
