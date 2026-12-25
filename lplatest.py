@@ -5155,17 +5155,79 @@ if uploaded_file is not None:
                                         4: "High-Low"
                                     }
 
+                                    # Original unadjusted classification
+                                    lisa_summary["Cluster_Unadjusted"] = (
+                                        lisa_summary["Quadrant"]
+                                        .map(lisa_labels)
+                                    )
+
+                                    lisa_summary[
+                                        "Cluster_Unadjusted"
+                                    ] = np.where(
+                                        lisa_summary["P_Value"] < 0.05,
+                                        lisa_summary["Cluster_Unadjusted"],
+                                        "Not Significant"
+                                    )
+
+                                    # FDR-adjusted classification
                                     lisa_summary["Cluster"] = (
                                         lisa_summary["Quadrant"]
                                         .map(lisa_labels)
                                     )
 
                                     lisa_summary["Cluster"] = np.where(
-                                        lisa_summary["P_Value"] < 0.05,
+                                        lisa_summary["FDR_P_Value"] < 0.05,
                                         lisa_summary["Cluster"],
                                         "Not Significant"
                                     )
 
+                                    # ----------------------------------
+                                    # COMPARE ORIGINAL AND FDR RESULTS
+                                    # ----------------------------------
+
+                                    cluster_order = [
+                                        "High-High",
+                                        "Low-Low",
+                                        "High-Low",
+                                        "Low-High",
+                                        "Not Significant"
+                                    ]
+
+                                    original_counts = (
+                                        lisa_summary[
+                                            "Cluster_Unadjusted"
+                                        ]
+                                        .value_counts()
+                                        .reindex(
+                                            cluster_order,
+                                            fill_value=0
+                                        )
+                                    )
+
+                                    cluster_counts = (
+                                        lisa_summary["Cluster"]
+                                        .value_counts()
+                                        .reindex(
+                                            cluster_order,
+                                            fill_value=0
+                                        )
+                                    )
+
+                                    lisa_table = pd.DataFrame({
+                                        "Cluster Category": cluster_order,
+                                        "Unadjusted Locations": (
+                                            original_counts.values
+                                        ),
+                                        "FDR-Adjusted Locations": (
+                                            cluster_counts.values
+                                        )
+                                    })
+
+                                    st.dataframe(
+                                        lisa_table,
+                                        use_container_width=True,
+                                        hide_index=True
+                                    )
                                     # ----------------------------------
                                     # 10. DISPLAY LISA SUMMARY
                                     # ----------------------------------
@@ -5257,8 +5319,10 @@ if uploaded_file is not None:
                                                 f"{row['Spatial_Value']:.4f}"
                                                 f"<br>Local Moran's I: "
                                                 f"{row['Local_Moran_I']:.4f}"
-                                                f"<br>Permutation p-value: "
+                                                f"<br>Unadjusted p-value: "
                                                 f"{row['P_Value']:.4f}"
+                                                f"<br>FDR-adjusted p-value: "
+                                                f"{row['FDR_P_Value']:.4f}"
                                             )
                                         ).add_to(lisa_map)
 
@@ -5314,9 +5378,11 @@ if uploaded_file is not None:
                                         "High-Low and Low-High locations "
                                         "represent spatial outliers. "
                                         "Classification is based on "
-                                        "permutation p-values."
+                                        "Benjamini-Hochberg False Discovery "
+                                        "Rate-adjusted permutation "
+                                        "p-values at the 5% significance "
+                                        "level."
                                     )
-
 
                             except Exception as e:
 
