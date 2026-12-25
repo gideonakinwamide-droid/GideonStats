@@ -5093,6 +5093,52 @@ if uploaded_file is not None:
                                     lisa_summary["P_Value"] = (
                                         lisa_result.p_sim
                                     )
+                                                                        # ----------------------------------
+                                    # FDR CORRECTION: BENJAMINI-HOCHBERG
+                                    # ----------------------------------
+
+                                    p_values = lisa_summary[
+                                        "P_Value"
+                                    ].to_numpy()
+
+                                    n_tests = len(p_values)
+
+                                    sorted_indices = np.argsort(
+                                        p_values
+                                    )
+
+                                    sorted_p_values = p_values[
+                                        sorted_indices
+                                    ]
+
+                                    adjusted_sorted = (
+                                        sorted_p_values
+                                        * n_tests
+                                        / np.arange(1, n_tests + 1)
+                                    )
+
+                                    adjusted_sorted = np.minimum.accumulate(
+                                        adjusted_sorted[::-1]
+                                    )[::-1]
+
+                                    adjusted_sorted = np.clip(
+                                        adjusted_sorted,
+                                        0,
+                                        1
+                                    )
+
+                                    fdr_adjusted = np.empty(
+                                        n_tests,
+                                        dtype=float
+                                    )
+
+                                    fdr_adjusted[
+                                        sorted_indices
+                                    ] = adjusted_sorted
+
+                                    lisa_summary["FDR_P_Value"] = (
+                                        fdr_adjusted
+                                    )
 
                                     lisa_summary["Quadrant"] = (
                                         lisa_result.q
