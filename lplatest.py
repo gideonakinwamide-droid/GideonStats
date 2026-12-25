@@ -4180,8 +4180,7 @@ if uploaded_file is not None:
                                         ].unique()
                                     )
 
-                                    cmap = plt.cm.get_cmap(
-                                        "tab20",
+                                    cmap = plt.colormaps.get_cmap("tab20").resampled(
                                         len(map_groups)
                                     )
 
