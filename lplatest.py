@@ -4043,12 +4043,12 @@ if uploaded_file is not None:
                                 "to identify geographical locations."
                             )
                             
-                        # ==========================================
-                        # INTERACTIVE GEOGRAPHICAL MAP
-                        # ==========================================
-                        
+                                                
                         # ==========================================
                         # AUTOMATIC COUNTRY IDENTIFICATION
+                        # ==========================================
+                        # ==========================================
+                        # INTERACTIVE GEOGRAPHICAL MAP
                         # ==========================================
 
                         st.subheader(
