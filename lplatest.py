@@ -61,34 +61,40 @@ from lifelines.statistics import (
     proportional_hazard_test
 )
 
+
 @st.cache_data(show_spinner=False)
 def load_country_boundaries():
     """
-    Load Natural Earth country boundaries.
-    The GeoJSON is cached to avoid repeated downloads.
+    Load global country boundaries, including maritime EEZs.
     """
 
     url = (
-        "https://raw.githubusercontent.com/"
-        "datasets/geo-countries/master/data/"
-        "countries.geojson"
+        "https://zenodo.org/records/15012370/"
+        "files/countries.json?download=1"
     )
 
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:
-            geojson_data = json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(url, timeout=180) as response:
+            geojson_data = json.loads(
+                response.read().decode("utf-8")
+            )
 
         country_boundaries = []
 
         for feature in geojson_data["features"]:
-            properties = feature.get("properties", {})
-            country_name = (
-                properties.get("ADMIN")
-                or properties.get("name")
-                or properties.get("NAME")
-            )
 
+            properties = feature.get("properties", {})
             geometry_data = feature.get("geometry")
+
+            country_name = (
+                properties.get("name")
+                or properties.get("NAME")
+                or properties.get("ADMIN")
+                or properties.get("COUNTRY")
+                or properties.get("SOVEREIGNT")
+                or properties.get("ISO_TER1")
+                or properties.get("ISO_SOV1")
+            )
 
             if country_name and geometry_data:
                 country_boundaries.append({
@@ -96,11 +102,16 @@ def load_country_boundaries():
                     "geometry": shape(geometry_data)
                 })
 
+        if not country_boundaries:
+            raise ValueError(
+                "No country boundary features were loaded."
+            )
+
         return country_boundaries
 
     except Exception as e:
         raise RuntimeError(
-            f"Unable to load country boundaries: {e}"
+            f"Unable to load country and EEZ boundaries: {e}"
         )
 
 
