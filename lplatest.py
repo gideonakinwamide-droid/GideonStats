@@ -4258,7 +4258,7 @@ if uploaded_file is not None:
                                 "Locations with Multiple Observations",
                                 repeated_locations
                             )
-                                                        st.write(
+                            st.write(
                                 "Total mapped groups:",
                                 len(map_summary)
                             )
