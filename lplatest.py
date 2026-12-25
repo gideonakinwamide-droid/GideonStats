@@ -4272,6 +4272,19 @@ if uploaded_file is not None:
                                 "Maximum observations at one location:",
                                 int(map_summary["Observations"].max())
                             )
+                            st.write(
+                                "Locations with one observation:",
+                                int(
+                                    (map_summary["Observations"] == 1).sum()
+                                )
+                            )
+
+                            st.write(
+                                "Locations with multiple observations:",
+                                int(
+                                    (map_summary["Observations"] > 1).sum()
+                                )
+                            )
 
                             if not map_summary.empty:
 
