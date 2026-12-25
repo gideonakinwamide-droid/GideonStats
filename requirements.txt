@@ -13,3 +13,4 @@ python-docx
 reportlab
 folium
 streamlit-folium
+shapely
