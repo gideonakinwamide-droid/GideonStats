@@ -4156,6 +4156,278 @@ if uploaded_file is not None:
                                     f"aggregated coordinate locations. "
                                     f"Aggregation: {aggregation_method}."
                                 )
+                                # ==========================================
+                                # STATIC MAP FOR COMPREHENSIVE REPORT
+                                # ==========================================
+
+                                st.subheader(
+                                    "Geographical Map for Research Report"
+                                )
+
+                                fig, ax = plt.subplots(figsize=(12, 8))
+
+                                if map_group != "None":
+
+                                    map_summary["_map_group_label"] = (
+                                        map_summary[map_group]
+                                        .fillna("Missing")
+                                        .astype(str)
+                                    )
+
+                                    map_groups = (
+                                        map_summary[
+                                            "_map_group_label"
+                                        ].unique()
+                                    )
+
+                                    cmap = plt.cm.get_cmap(
+                                        "tab20",
+                                        len(map_groups)
+                                    )
+
+                                    for i, group_name in enumerate(
+                                        map_groups
+                                    ):
+
+                                        group_data = map_summary[
+                                            map_summary[
+                                                "_map_group_label"
+                                            ] == group_name
+                                        ]
+
+                                        ax.scatter(
+                                            group_data["_longitude"],
+                                            group_data["_latitude"],
+                                            color=cmap(i),
+                                            label=group_name,
+                                            s=25,
+                                            alpha=0.75
+                                        )
+
+                                    ax.legend(
+                                        title=map_group,
+                                        bbox_to_anchor=(1.02, 1),
+                                        loc="upper left"
+                                    )
+
+                                else:
+
+                                    ax.scatter(
+                                        map_summary["_longitude"],
+                                        map_summary["_latitude"],
+                                        color="blue",
+                                        s=25,
+                                        alpha=0.75,
+                                        label="Mapped Locations"
+                                    )
+
+                                    ax.legend()
+
+                                ax.set_xlabel("Longitude")
+                                ax.set_ylabel("Latitude")
+
+                                ax.set_title(
+                                    f"Geographical Distribution of "
+                                    f"{map_outcome}\n"
+                                    f"Aggregation: {aggregation_method}"
+                                )
+
+                                ax.grid(
+                                    alpha=0.25,
+                                    linestyle="--"
+                                )
+
+                                fig.tight_layout()
+
+                                # Save map as PNG
+                                geo_map_png = io.BytesIO()
+
+                                fig.savefig(
+                                    geo_map_png,
+                                    format="png",
+                                    dpi=300,
+                                    bbox_inches="tight"
+                                )
+
+                                geo_map_png.seek(0)
+
+                                st.pyplot(fig)
+                                plt.close(fig)
+
+                                # ==========================================
+                                # GEOGRAPHICAL SUMMARY TABLE
+                                # ==========================================
+
+                                if map_group != "None":
+
+                                    geo_summary_table = (
+                                        map_summary
+                                        .groupby(
+                                            "_map_group_label",
+                                            dropna=False
+                                        )
+                                        .agg(
+                                            Coordinate_Locations=(
+                                                "_latitude",
+                                                "size"
+                                            ),
+                                            Mean_Map_Value=(
+                                                "Map_Value",
+                                                "mean"
+                                            ),
+                                            Median_Map_Value=(
+                                                "Map_Value",
+                                                "median"
+                                            ),
+                                            Minimum_Map_Value=(
+                                                "Map_Value",
+                                                "min"
+                                            ),
+                                            Maximum_Map_Value=(
+                                                "Map_Value",
+                                                "max"
+                                            )
+                                        )
+                                        .reset_index()
+                                        .rename(
+                                            columns={
+                                                "_map_group_label": map_group
+                                            }
+                                        )
+                                    )
+
+                                else:
+
+                                    geo_summary_table = pd.DataFrame({
+                                        "Coordinate Locations": [
+                                            len(map_summary)
+                                        ],
+                                        "Mean Map Value": [
+                                            map_summary[
+                                                "Map_Value"
+                                            ].mean()
+                                        ],
+                                        "Median Map Value": [
+                                            map_summary[
+                                                "Map_Value"
+                                            ].median()
+                                        ],
+                                        "Minimum Map Value": [
+                                            map_summary[
+                                                "Map_Value"
+                                            ].min()
+                                        ],
+                                        "Maximum Map Value": [
+                                            map_summary[
+                                                "Map_Value"
+                                            ].max()
+                                        ]
+                                    })
+
+                                st.markdown(
+                                    "**Geographical Summary**"
+                                )
+
+                                st.dataframe(
+                                    geo_summary_table,
+                                    use_container_width=True
+                                )
+
+                                # ==========================================
+                                # REGISTER GEOGRAPHICAL ANALYSIS
+                                # ==========================================
+
+                                if st.button(
+                                    "Add Geographical Analysis to Comprehensive Report",
+                                    key="register_geographical_analysis"
+                                ):
+
+                                    register_completed_analysis(
+                                        analysis_id=(
+                                            f"geographical_map_"
+                                            f"{map_outcome}_"
+                                            f"{aggregation_method}"
+                                        ),
+                                        analysis_name=(
+                                            f"Geographical Distribution of "
+                                            f"{map_outcome}"
+                                        ),
+                                        category="Geographical Analysis",
+                                        dataset_sig=upload_signature,
+                                        state_hash=current_state_hash,
+                                        source_label=analysis_source,
+                                        variables=[
+                                            latitude_variable,
+                                            longitude_variable,
+                                            map_outcome
+                                        ] + (
+                                            [map_group]
+                                            if map_group != "None"
+                                            else []
+                                        ),
+                                        sample_size=len(map_data),
+                                        methods=(
+                                            "Coordinate-based geographical "
+                                            "mapping using aggregated "
+                                            f"{aggregation_method.lower()} "
+                                            "values."
+                                        ),
+                                        metrics={
+                                            "Valid Observations": len(map_data),
+                                            "Mapped Coordinate Locations": (
+                                                len(map_summary)
+                                            ),
+                                            "Outcome Variable": map_outcome,
+                                            "Aggregation Method": (
+                                                aggregation_method
+                                            ),
+                                            "Grouping Variable": map_group
+                                        },
+                                        tables=[{
+                                            "title": (
+                                                "Geographical Summary "
+                                                "by Group"
+                                            ),
+                                            "df": geo_summary_table
+                                        }],
+                                        figures=[{
+                                            "caption": (
+                                                f"Geographical Distribution "
+                                                f"of {map_outcome} "
+                                                f"({aggregation_method})"
+                                            ),
+                                            "bytes": geo_map_png.getvalue()
+                                        }],
+                                        interpretation=(
+                                            f"The geographical map displays "
+                                            f"{len(map_summary)} aggregated "
+                                            f"coordinate locations using "
+                                            f"the {aggregation_method.lower()} "
+                                            f"of {map_outcome}. "
+                                            f"The map represents the spatial "
+                                            f"distribution of the selected "
+                                            f"variable and does not, by itself, "
+                                            f"establish spatial clustering "
+                                            f"or statistical significance."
+                                        ),
+                                        repro_code=(
+                                            "map_summary = (\n"
+                                            "    data.groupby("
+                                            "['Latitude', 'Longitude'])\n"
+                                            "    ['Flaring Vol (million m3)']\n"
+                                            "    .mean()\n"
+                                            "    .reset_index()\n"
+                                            ")\n"
+                                            "# Plot the aggregated "
+                                            "coordinate locations."
+                                        )
+                                    )
+
+                                    st.success(
+                                        "Geographical analysis has been "
+                                        "registered for the comprehensive "
+                                        "report."
+                                    )
 
                             else:
                                 st.warning(
