@@ -4046,6 +4046,89 @@ if uploaded_file is not None:
                         # ==========================================
                         # INTERACTIVE GEOGRAPHICAL MAP
                         # ==========================================
+                        
+                        # ==========================================
+                        # AUTOMATIC COUNTRY IDENTIFICATION
+                        # ==========================================
+
+                        st.subheader(
+                            "Geographical Country Identification"
+                        )
+
+                        try:
+                            country_boundaries = load_country_boundaries()
+
+                            country_check_data = data.loc[
+                                valid_coordinates
+                            ].copy()
+
+                            country_check_data["_latitude"] = pd.to_numeric(
+                                country_check_data[latitude_variable],
+                                errors="coerce"
+                            )
+
+                            country_check_data["_longitude"] = pd.to_numeric(
+                                country_check_data[longitude_variable],
+                                errors="coerce"
+                            )
+
+                            country_check_data = country_check_data.dropna(
+                                subset=["_latitude", "_longitude"]
+                            )
+
+                            country_check_data["_country"] = (
+                                country_check_data.apply(
+                                    lambda row: identify_country(
+                                        row["_latitude"],
+                                        row["_longitude"],
+                                        country_boundaries
+                                    ),
+                                    axis=1
+                                )
+                            )
+
+                            country_summary = (
+                                country_check_data["_country"]
+                                .value_counts()
+                                .rename_axis("Country")
+                                .reset_index(name="Observations")
+                            )
+
+                            st.markdown("**Countries Identified**")
+
+                            st.dataframe(
+                                country_summary,
+                                use_container_width=True
+                            )
+
+                            identified_countries = [
+                                country
+                                for country in country_summary["Country"]
+                                if country != "Unidentified"
+                            ]
+
+                            st.metric(
+                                "Countries Identified",
+                                len(identified_countries)
+                            )
+
+                            st.metric(
+                                "Unidentified Observations",
+                                int(
+                                    (
+                                        country_check_data["_country"]
+                                        == "Unidentified"
+                                    ).sum()
+                                )
+                            )
+
+                        except Exception as e:
+                            country_check_data = None
+                            st.warning(
+                                f"Automatic country identification "
+                                f"could not be completed: {e}"
+                            )
+
 
                         st.subheader("Interactive Geographical Map")
 
