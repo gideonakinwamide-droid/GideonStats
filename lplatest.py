@@ -4755,6 +4755,328 @@ if uploaded_file is not None:
                                     "No valid geographical observations "
                                     "are available to display."
                                 )
+                                
+            # =========================================================
+            # SPATIAL CLUSTERING ANALYSIS
+            # =========================================================
+
+            with st.expander(
+                "Spatial Clustering Analysis",
+                expanded=False
+            ):
+
+                st.subheader("Global Spatial Autocorrelation")
+
+                if data is None or data.empty:
+
+                    st.warning(
+                        "Please upload a dataset before proceeding."
+                    )
+
+                else:
+
+                    all_columns = data.columns.tolist()
+
+                    numeric_columns = data.select_dtypes(
+                        include=np.number
+                    ).columns.tolist()
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        spatial_latitude = st.selectbox(
+                            "Select latitude variable",
+                            all_columns,
+                            key="spatial_latitude"
+                        )
+
+                    with col2:
+                        spatial_longitude = st.selectbox(
+                            "Select longitude variable",
+                            all_columns,
+                            key="spatial_longitude"
+                        )
+
+                    if not numeric_columns:
+
+                        st.warning(
+                            "No numerical outcome variables "
+                            "are available."
+                        )
+
+                    else:
+
+                        spatial_outcome = st.selectbox(
+                            "Select numerical outcome variable",
+                            numeric_columns,
+                            key="spatial_outcome"
+                        )
+
+                        spatial_k = st.number_input(
+                            "Number of nearest neighbours (K)",
+                            min_value=2,
+                            max_value=20,
+                            value=8,
+                            step=1,
+                            key="spatial_k"
+                        )
+
+                        spatial_permutations = st.selectbox(
+                            "Number of random permutations",
+                            [999, 1999, 4999],
+                            index=0,
+                            key="spatial_permutations"
+                        )
+
+                        run_global_moran = st.button(
+                            "Run Global Moran's I",
+                            key="run_global_moran"
+                        )
+
+                        if run_global_moran:
+
+                            try:
+
+                                # --------------------------------------
+                                # 1. PREPARE SPATIAL DATA
+                                # --------------------------------------
+
+                                spatial_data = data[
+                                    [
+                                        spatial_latitude,
+                                        spatial_longitude,
+                                        spatial_outcome
+                                    ]
+                                ].copy()
+
+                                spatial_data["_latitude"] = pd.to_numeric(
+                                    spatial_data[spatial_latitude],
+                                    errors="coerce"
+                                )
+
+                                spatial_data["_longitude"] = pd.to_numeric(
+                                    spatial_data[spatial_longitude],
+                                    errors="coerce"
+                                )
+
+                                spatial_data["_outcome"] = pd.to_numeric(
+                                    spatial_data[spatial_outcome],
+                                    errors="coerce"
+                                )
+
+                                spatial_data = spatial_data.dropna(
+                                    subset=[
+                                        "_latitude",
+                                        "_longitude",
+                                        "_outcome"
+                                    ]
+                                )
+
+                                spatial_data = spatial_data[
+                                    spatial_data["_latitude"].between(-90, 90)
+                                    & spatial_data["_longitude"].between(
+                                        -180, 180
+                                    )
+                                ]
+
+                                # --------------------------------------
+                                # 2. AGGREGATE BY UNIQUE COORDINATES
+                                # --------------------------------------
+
+                                spatial_summary = (
+                                    spatial_data
+                                    .groupby(
+                                        [
+                                            "_latitude",
+                                            "_longitude"
+                                        ],
+                                        as_index=False
+                                    )
+                                    .agg(
+                                        Spatial_Value=(
+                                            "_outcome",
+                                            "mean"
+                                        ),
+                                        Observations=(
+                                            "_outcome",
+                                            "size"
+                                        )
+                                    )
+                                )
+
+                                n_locations = len(spatial_summary)
+
+                                if n_locations <= int(spatial_k):
+
+                                    st.error(
+                                        "The number of unique coordinate "
+                                        "locations must be greater than "
+                                        "the selected number of neighbours."
+                                    )
+
+                                elif spatial_summary[
+                                    "Spatial_Value"
+                                ].nunique() < 2:
+
+                                    st.error(
+                                        "The selected outcome has no "
+                                        "variation across coordinate "
+                                        "locations. Moran's I cannot "
+                                        "be calculated."
+                                    )
+
+                                else:
+
+                                    # ----------------------------------
+                                    # 3. PROJECT GEOGRAPHIC COORDINATES
+                                    # ----------------------------------
+
+                                    transformer = Transformer.from_crs(
+                                        "EPSG:4326",
+                                        "EPSG:3857",
+                                        always_xy=True
+                                    )
+
+                                    projected_x, projected_y = (
+                                        transformer.transform(
+                                            spatial_summary[
+                                                "_longitude"
+                                            ].to_numpy(),
+                                            spatial_summary[
+                                                "_latitude"
+                                            ].to_numpy()
+                                        )
+                                    )
+
+                                    coordinates = np.column_stack(
+                                        [
+                                            projected_x,
+                                            projected_y
+                                        ]
+                                    )
+
+                                    # ----------------------------------
+                                    # 4. CONSTRUCT KNN SPATIAL WEIGHTS
+                                    # ----------------------------------
+
+                                    spatial_weights = KNN.from_array(
+                                        coordinates,
+                                        k=int(spatial_k)
+                                    )
+
+                                    spatial_weights.transform = "R"
+
+                                    # ----------------------------------
+                                    # 5. CALCULATE GLOBAL MORAN'S I
+                                    # ----------------------------------
+
+                                    moran_result = Moran(
+                                        spatial_summary[
+                                            "Spatial_Value"
+                                        ].to_numpy(),
+                                        spatial_weights,
+                                        permutations=int(
+                                            spatial_permutations
+                                        )
+                                    )
+
+                                    # ----------------------------------
+                                    # 6. DISPLAY RESULTS
+                                    # ----------------------------------
+
+                                    st.markdown(
+                                        "**Global Moran's I Results**"
+                                    )
+
+                                    moran_table = pd.DataFrame({
+                                        "Statistic": [
+                                            "Number of coordinate locations",
+                                            "Moran's I",
+                                            "Expected Moran's I",
+                                            "Z-score",
+                                            "Permutation p-value",
+                                            "Spatial neighbours (K)",
+                                            "Random permutations"
+                                        ],
+                                        "Value": [
+                                            n_locations,
+                                            f"{moran_result.I:.4f}",
+                                            f"{moran_result.EI:.4f}",
+                                            f"{moran_result.z_sim:.4f}",
+                                            f"{moran_result.p_sim:.4f}",
+                                            int(spatial_k),
+                                            int(spatial_permutations)
+                                        ]
+                                    })
+
+                                    st.dataframe(
+                                        moran_table,
+                                        use_container_width=True,
+                                        hide_index=True
+                                    )
+
+                                    # ----------------------------------
+                                    # 7. INTERPRETATION
+                                    # ----------------------------------
+
+                                    if moran_result.p_sim < 0.05:
+
+                                        if moran_result.I > moran_result.EI:
+
+                                            moran_interpretation = (
+                                                "The analysis indicates "
+                                                "statistically significant "
+                                                "positive spatial "
+                                                "autocorrelation. Similar "
+                                                "flaring-volume values tend "
+                                                "to occur near one another."
+                                            )
+
+                                        else:
+
+                                            moran_interpretation = (
+                                                "The analysis indicates "
+                                                "statistically significant "
+                                                "negative spatial "
+                                                "autocorrelation. Nearby "
+                                                "locations tend to have "
+                                                "dissimilar flaring-volume "
+                                                "values."
+                                            )
+
+                                    else:
+
+                                        moran_interpretation = (
+                                            "The analysis does not provide "
+                                            "sufficient statistical evidence "
+                                            "of global spatial "
+                                            "autocorrelation at the 5% "
+                                            "significance level."
+                                        )
+
+                                    st.markdown(
+                                        "**Research Interpretation**"
+                                    )
+
+                                    st.write(moran_interpretation)
+
+                                    st.caption(
+                                        "Spatial weights were constructed "
+                                        "using K-nearest neighbours. "
+                                        "Flaring volume was averaged across "
+                                        "observations sharing the same "
+                                        "coordinate pair. The permutation "
+                                        "p-value is a simulated "
+                                        "significance measure."
+                                    )
+
+                            except Exception as e:
+
+                                st.error(
+                                    f"Global Moran's I could not be "
+                                    f"calculated: {e}"
+                                )
+
 
 
 
