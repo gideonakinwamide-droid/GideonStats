@@ -4760,10 +4760,10 @@ if uploaded_file is not None:
             # SPATIAL CLUSTERING ANALYSIS
             # =========================================================
 
-            with st.expander(
-                "Spatial Clustering Analysis",
-                expanded=False
-            ):
+                with st.expander(
+                    "Spatial Clustering Analysis",
+                    expanded=False
+                ):
 
                 st.subheader("Global Spatial Autocorrelation")
 
