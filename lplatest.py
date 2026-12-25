@@ -61,6 +61,62 @@ from lifelines.statistics import (
     proportional_hazard_test
 )
 
+@st.cache_data(show_spinner=False)
+def load_country_boundaries():
+    """
+    Load Natural Earth country boundaries.
+    The GeoJSON is cached to avoid repeated downloads.
+    """
+
+    url = (
+        "https://raw.githubusercontent.com/"
+        "datasets/geo-countries/master/data/"
+        "countries.geojson"
+    )
+
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            geojson_data = json.loads(response.read().decode("utf-8"))
+
+        country_boundaries = []
+
+        for feature in geojson_data["features"]:
+            properties = feature.get("properties", {})
+            country_name = (
+                properties.get("ADMIN")
+                or properties.get("name")
+                or properties.get("NAME")
+            )
+
+            geometry_data = feature.get("geometry")
+
+            if country_name and geometry_data:
+                country_boundaries.append({
+                    "country": country_name,
+                    "geometry": shape(geometry_data)
+                })
+
+        return country_boundaries
+
+    except Exception as e:
+        raise RuntimeError(
+            f"Unable to load country boundaries: {e}"
+        )
+
+
+def identify_country(latitude, longitude, country_boundaries):
+    """
+    Identify the country containing a coordinate.
+    """
+
+    point = Point(longitude, latitude)
+
+    for country in country_boundaries:
+        if country["geometry"].covers(point):
+            return country["country"]
+
+    return "Unidentified"
+
 
 # =========================================================
 # HELPER FUNCTIONS FOR FIGURES, STATE HASHING & REGISTRY
