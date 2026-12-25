@@ -5184,7 +5184,7 @@ if uploaded_file is not None:
                                             ].mean()
                                         ],
                                         zoom_start=6,
-                                        tiles="CartoDB positron"
+                                        tiles="OpenStreetMap"
                                     )
 
                                     for _, row in lisa_summary.iterrows():
