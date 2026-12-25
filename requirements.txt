@@ -14,3 +14,6 @@ reportlab
 folium
 streamlit-folium
 shapely
+libpysal
+esda
+pyproj
