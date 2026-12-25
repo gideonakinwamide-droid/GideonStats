@@ -4321,6 +4321,7 @@ if uploaded_file is not None:
                                     f"aggregated coordinate locations. "
                                     f"Aggregation: {aggregation_method}."
                                 )
+                                
                                 # ==========================================
                                 # STATIC MAP FOR COMPREHENSIVE REPORT
                                 # ==========================================
@@ -4330,6 +4331,54 @@ if uploaded_file is not None:
                                 )
 
                                 fig, ax = plt.subplots(figsize=(12, 8))
+
+                                # ------------------------------------------
+                                # 1. DRAW IDENTIFIED COUNTRY BOUNDARIES
+                                # ------------------------------------------
+
+                                boundary_geometries = [
+                                    item["geometry"]
+                                    for item in country_boundaries
+                                    if item["country"] in identified_countries
+                                ]
+
+                                for geometry in boundary_geometries:
+
+                                    if geometry.geom_type == "Polygon":
+                                        polygons = [geometry]
+
+                                    elif geometry.geom_type == "MultiPolygon":
+                                        polygons = list(geometry.geoms)
+
+                                    else:
+                                        polygons = [
+                                            part
+                                            for part in getattr(
+                                                geometry,
+                                                "geoms",
+                                                []
+                                            )
+                                            if part.geom_type == "Polygon"
+                                        ]
+
+                                    for polygon in polygons:
+
+                                        boundary_x, boundary_y = (
+                                            polygon.exterior.xy
+                                        )
+
+                                        ax.fill(
+                                            boundary_x,
+                                            boundary_y,
+                                            facecolor="whitesmoke",
+                                            edgecolor="black",
+                                            linewidth=0.8,
+                                            zorder=1
+                                        )
+
+                                # ------------------------------------------
+                                # 2. OVERLAY FLARE LOCATIONS
+                                # ------------------------------------------
 
                                 if map_group != "None":
 
@@ -4345,9 +4394,9 @@ if uploaded_file is not None:
                                         ].unique()
                                     )
 
-                                    cmap = plt.colormaps.get_cmap("tab20").resampled(
-                                        len(map_groups)
-                                    )
+                                    cmap = plt.colormaps.get_cmap(
+                                        "tab20"
+                                    ).resampled(len(map_groups))
 
                                     for i, group_name in enumerate(
                                         map_groups
@@ -4365,7 +4414,8 @@ if uploaded_file is not None:
                                             color=cmap(i),
                                             label=group_name,
                                             s=25,
-                                            alpha=0.75
+                                            alpha=0.8,
+                                            zorder=3
                                         )
 
                                     ax.legend(
@@ -4381,11 +4431,75 @@ if uploaded_file is not None:
                                         map_summary["_latitude"],
                                         color="blue",
                                         s=25,
-                                        alpha=0.75,
-                                        label="Mapped Locations"
+                                        alpha=0.8,
+                                        label="Flare Locations",
+                                        zorder=3
                                     )
 
                                     ax.legend()
+
+                                # ------------------------------------------
+                                # 3. SET MAP EXTENT
+                                # ------------------------------------------
+
+                                if boundary_geometries:
+
+                                    min_x = min(
+                                        g.bounds[0]
+                                        for g in boundary_geometries
+                                    )
+                                    min_y = min(
+                                        g.bounds[1]
+                                        for g in boundary_geometries
+                                    )
+                                    max_x = max(
+                                        g.bounds[2]
+                                        for g in boundary_geometries
+                                    )
+                                    max_y = max(
+                                        g.bounds[3]
+                                        for g in boundary_geometries
+                                    )
+
+                                    min_x = min(
+                                        min_x,
+                                        map_summary["_longitude"].min()
+                                    )
+                                    max_x = max(
+                                        max_x,
+                                        map_summary["_longitude"].max()
+                                    )
+                                    min_y = min(
+                                        min_y,
+                                        map_summary["_latitude"].min()
+                                    )
+                                    max_y = max(
+                                        max_y,
+                                        map_summary["_latitude"].max()
+                                    )
+
+                                    x_padding = max(
+                                        (max_x - min_x) * 0.04,
+                                        0.2
+                                    )
+                                    y_padding = max(
+                                        (max_y - min_y) * 0.04,
+                                        0.2
+                                    )
+
+                                    ax.set_xlim(
+                                        min_x - x_padding,
+                                        max_x + x_padding
+                                    )
+
+                                    ax.set_ylim(
+                                        min_y - y_padding,
+                                        max_y + y_padding
+                                    )
+
+                                # ------------------------------------------
+                                # 4. MAP LABELS AND FORMATTING
+                                # ------------------------------------------
 
                                 ax.set_xlabel("Longitude")
                                 ax.set_ylabel("Latitude")
@@ -4396,6 +4510,8 @@ if uploaded_file is not None:
                                     f"Aggregation: {aggregation_method}"
                                 )
 
+                                ax.set_aspect("equal", adjustable="datalim")
+
                                 ax.grid(
                                     alpha=0.25,
                                     linestyle="--"
@@ -4403,7 +4519,10 @@ if uploaded_file is not None:
 
                                 fig.tight_layout()
 
-                                # Save map as PNG
+                                # ------------------------------------------
+                                # 5. SAVE MAP FOR COMPREHENSIVE REPORT
+                                # ------------------------------------------
+
                                 geo_map_png = io.BytesIO()
 
                                 fig.savefig(
