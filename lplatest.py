@@ -81,8 +81,20 @@ def load_country_boundaries():
 
         country_boundaries = []
 
-        for feature in geojson_data["features"]:
+        if isinstance(geojson_data, list):
+            features = geojson_data
 
+        elif isinstance(geojson_data, dict):
+            features = geojson_data.get("features", [])
+
+        else:
+            raise ValueError(
+                "Unexpected geographical boundary data format."
+            )
+
+        country_boundaries = []
+
+        for feature in features:
             properties = feature.get("properties", {})
             geometry_data = feature.get("geometry")
 
