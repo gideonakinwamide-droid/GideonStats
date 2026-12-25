@@ -4765,7 +4765,7 @@ if uploaded_file is not None:
                     expanded=False
                 ):
 
-                st.subheader("Global Spatial Autocorrelation")
+                    st.subheader("Global Spatial Autocorrelation")
 
                 if data is None or data.empty:
 
