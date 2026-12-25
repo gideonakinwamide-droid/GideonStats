@@ -4250,6 +4250,14 @@ if uploaded_file is not None:
                                 )
                                 .reset_index()
                             )
+                            repeated_locations = int(
+                                (map_summary["Observations"] > 1).sum()
+                            )
+
+                            st.metric(
+                                "Locations with Multiple Observations",
+                                repeated_locations
+                            )
 
                             if not map_summary.empty:
 
