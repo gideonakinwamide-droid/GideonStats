@@ -5069,6 +5069,208 @@ if uploaded_file is not None:
                                         "p-value is a simulated "
                                         "significance measure."
                                     )
+                                    
+                                    # ----------------------------------
+                                    # 8. CALCULATE LOCAL MORAN'S I (LISA)
+                                    # ----------------------------------
+
+                                    lisa_result = Moran_Local(
+                                        spatial_summary[
+                                            "Spatial_Value"
+                                        ].to_numpy(),
+                                        spatial_weights,
+                                        permutations=int(
+                                            spatial_permutations
+                                        )
+                                    )
+
+                                    lisa_summary = spatial_summary.copy()
+
+                                    lisa_summary["Local_Moran_I"] = (
+                                        lisa_result.Is
+                                    )
+
+                                    lisa_summary["P_Value"] = (
+                                        lisa_result.p_sim
+                                    )
+
+                                    lisa_summary["Quadrant"] = (
+                                        lisa_result.q
+                                    )
+
+                                    # ----------------------------------
+                                    # 9. CLASSIFY LOCAL CLUSTERS
+                                    # ----------------------------------
+
+                                    lisa_labels = {
+                                        1: "High-High",
+                                        2: "Low-High",
+                                        3: "Low-Low",
+                                        4: "High-Low"
+                                    }
+
+                                    lisa_summary["Cluster"] = (
+                                        lisa_summary["Quadrant"]
+                                        .map(lisa_labels)
+                                    )
+
+                                    lisa_summary["Cluster"] = np.where(
+                                        lisa_summary["P_Value"] < 0.05,
+                                        lisa_summary["Cluster"],
+                                        "Not Significant"
+                                    )
+
+                                    # ----------------------------------
+                                    # 10. DISPLAY LISA SUMMARY
+                                    # ----------------------------------
+
+                                    st.markdown(
+                                        "**Local Moran's I (LISA) Results**"
+                                    )
+
+                                    cluster_counts = (
+                                        lisa_summary["Cluster"]
+                                        .value_counts()
+                                        .reindex(
+                                            [
+                                                "High-High",
+                                                "Low-Low",
+                                                "High-Low",
+                                                "Low-High",
+                                                "Not Significant"
+                                            ],
+                                            fill_value=0
+                                        )
+                                    )
+
+                                    lisa_table = pd.DataFrame({
+                                        "Cluster Category": (
+                                            cluster_counts.index
+                                        ),
+                                        "Number of Locations": (
+                                            cluster_counts.values
+                                        )
+                                    })
+
+                                    st.dataframe(
+                                        lisa_table,
+                                        use_container_width=True,
+                                        hide_index=True
+                                    )
+
+                                    # ----------------------------------
+                                    # 11. DISPLAY LISA CLUSTER MAP
+                                    # ----------------------------------
+
+                                    st.markdown(
+                                        "**Spatial Cluster Map**"
+                                    )
+
+                                    cluster_colours = {
+                                        "High-High": "red",
+                                        "Low-Low": "blue",
+                                        "High-Low": "orange",
+                                        "Low-High": "purple",
+                                        "Not Significant": "lightgray"
+                                    }
+
+                                    lisa_map = folium.Map(
+                                        location=[
+                                            lisa_summary[
+                                                "_latitude"
+                                            ].mean(),
+                                            lisa_summary[
+                                                "_longitude"
+                                            ].mean()
+                                        ],
+                                        zoom_start=6,
+                                        tiles="CartoDB positron"
+                                    )
+
+                                    for _, row in lisa_summary.iterrows():
+
+                                        cluster = row["Cluster"]
+
+                                        folium.CircleMarker(
+                                            location=[
+                                                row["_latitude"],
+                                                row["_longitude"]
+                                            ],
+                                            radius=4,
+                                            color=cluster_colours[
+                                                cluster
+                                            ],
+                                            fill=True,
+                                            fill_color=cluster_colours[
+                                                cluster
+                                            ],
+                                            fill_opacity=0.8,
+                                            popup=(
+                                                f"Cluster: {cluster}<br>"
+                                                f"Mean flaring volume: "
+                                                f"{row['Spatial_Value']:.4f}"
+                                                f"<br>Local Moran's I: "
+                                                f"{row['Local_Moran_I']:.4f}"
+                                                f"<br>Permutation p-value: "
+                                                f"{row['P_Value']:.4f}"
+                                            )
+                                        ).add_to(lisa_map)
+
+                                    st_folium(
+                                        lisa_map,
+                                        width=1000,
+                                        height=600,
+                                        returned_objects=[]
+                                    )
+
+                                    # ----------------------------------
+                                    # 12. LISA INTERPRETATION
+                                    # ----------------------------------
+
+                                    hh_count = int(
+                                        cluster_counts["High-High"]
+                                    )
+
+                                    ll_count = int(
+                                        cluster_counts["Low-Low"]
+                                    )
+
+                                    hl_count = int(
+                                        cluster_counts["High-Low"]
+                                    )
+
+                                    lh_count = int(
+                                        cluster_counts["Low-High"]
+                                    )
+
+                                    st.markdown(
+                                        "**Research Interpretation**"
+                                    )
+
+                                    st.write(
+                                        f"The Local Moran's I analysis "
+                                        f"identified {hh_count} statistically "
+                                        f"significant High-High locations, "
+                                        f"{ll_count} Low-Low locations, "
+                                        f"{hl_count} High-Low locations, "
+                                        f"and {lh_count} Low-High locations. "
+                                        f"The remaining "
+                                        f"{int(cluster_counts['Not Significant'])} "
+                                        f"locations were not statistically "
+                                        f"significant at the 5% level."
+                                    )
+
+                                    st.caption(
+                                        "High-High locations represent "
+                                        "potential gas-flaring hotspots, "
+                                        "while Low-Low locations represent "
+                                        "clusters of relatively low flaring. "
+                                        "High-Low and Low-High locations "
+                                        "represent spatial outliers. "
+                                        "Classification is based on "
+                                        "permutation p-values."
+                                    )
+
 
                             except Exception as e:
 
