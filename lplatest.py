@@ -4258,6 +4258,20 @@ if uploaded_file is not None:
                                 "Locations with Multiple Observations",
                                 repeated_locations
                             )
+                                                        st.write(
+                                "Total mapped groups:",
+                                len(map_summary)
+                            )
+
+                            st.write(
+                                "Total observations in map:",
+                                int(map_summary["Observations"].sum())
+                            )
+
+                            st.write(
+                                "Maximum observations at one location:",
+                                int(map_summary["Observations"].max())
+                            )
 
                             if not map_summary.empty:
 
