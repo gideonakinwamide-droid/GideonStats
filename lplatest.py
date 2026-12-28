@@ -5087,7 +5087,7 @@ if uploaded_file is not None:
                                     )
 
                                     lisa_summary = spatial_summary.copy()
-                                        lisa_summary["Location_ID"] = (
+                                    lisa_summary["Location_ID"] = (
                                         lisa_summary["_latitude"].round(6).astype(str)
                                         + "_"
                                         + lisa_summary["_longitude"].round(6).astype(str)
