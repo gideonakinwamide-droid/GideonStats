@@ -5187,6 +5187,19 @@ if uploaded_file is not None:
                                         lisa_summary["Cluster"],
                                         "Not Significant"
                                     )
+                                    # Save FDR-adjusted LISA results for this K
+                                    lisa_sensitivity_results = lisa_summary[
+                                        [
+                                            "Location_ID",
+                                            "_latitude",
+                                            "_longitude",
+                                            "Cluster"
+                                        ]
+                                    ].copy()
+                                        
+                                    st.session_state["lisa_sensitivity_results"][
+                                            int(spatial_k)
+                                    ] = lisa_sensitivity_results
 
                                     # ----------------------------------
                                     # COMPARE ORIGINAL AND FDR RESULTS
