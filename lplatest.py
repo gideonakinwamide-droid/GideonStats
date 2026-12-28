@@ -63,6 +63,7 @@ from lifelines.statistics import (
     multivariate_logrank_test,
     proportional_hazard_test
 )
+from sklearn.neighbors import NearestNeighbors
 
 
 @st.cache_data(show_spinner=False)
@@ -4955,6 +4956,69 @@ if uploaded_file is not None:
                                             projected_x,
                                             projected_y
                                         ]
+                                    )
+                                    # --------------------------------
+                                    # NEAREST NEIGHBOUR DISTANCE
+                                    # DIAGNOSTIC
+                                    # --------------------------------
+
+                                    nn_model = NearestNeighbors(
+                                        n_neighbors=13,
+                                        metric="euclidean"
+                                    )
+
+                                    nn_model.fit(coordinates)
+
+                                    nn_distances, nn_indices = (
+                                        nn_model.kneighbors(coordinates)
+                                    )
+
+                                    distance_summary = []
+
+                                    for k in [4, 8, 12]:
+
+                                        kth_distance = (
+                                            nn_distances[:, k] / 1000
+                                        )
+
+                                        distance_summary.append({
+                                            "K": k,
+                                            "Mean Distance (km)": np.mean(
+                                                kth_distance
+                                            ),
+                                            "Median Distance (km)": np.median(
+                                                kth_distance
+                                            ),
+                                            "25th Percentile (km)": np.percentile(
+                                                kth_distance, 25
+                                            ),
+                                            "75th Percentile (km)": np.percentile(
+                                                kth_distance, 75
+                                            ),
+                                            "Maximum Distance (km)": np.max(
+                                                kth_distance
+                                            )
+                                        })
+
+                                    distance_summary_df = pd.DataFrame(
+                                        distance_summary
+                                    )
+
+                                    st.markdown(
+                                        "### Nearest Neighbour Distance "
+                                        "Diagnostic"
+                                    )
+
+                                    st.write(
+                                        "Distribution of distances from "
+                                        "each location to its Kth nearest "
+                                        "neighbour."
+                                    )
+
+                                    st.dataframe(
+                                        distance_summary_df.round(3),
+                                        use_container_width=True,
+                                        hide_index=True
                                     )
 
                                     # ----------------------------------
