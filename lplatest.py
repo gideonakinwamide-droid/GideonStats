@@ -5100,7 +5100,7 @@ if uploaded_file is not None:
                                     lisa_summary["P_Value"] = (
                                         lisa_result.p_sim
                                     )
-                                                                        # ----------------------------------
+                                    # ----------------------------------
                                     # FDR CORRECTION: BENJAMINI-HOCHBERG
                                     # ----------------------------------
 
@@ -5410,108 +5410,109 @@ if uploaded_file is not None:
                                     f"Global Moran's I could not be "
                                     f"calculated: {e}"
                                 )
-                                # --------------------------------------------
-                                # LISA CLUSTER STABILITY ANALYSIS
-                                # --------------------------------------------
+                        # --------------------------------------------
+                        # LISA CLUSTER STABILITY ANALYSIS
+                        # --------------------------------------------
+                        
+                        st.markdown("### LISA Cluster Stability Analysis")
+                        
+                        required_k_values = [4, 8, 12]
+                        
+                        available_results = st.session_state.get(
+                            "lisa_sensitivity_results",
+                            {}
+                        )
+                        
+                        if all(k in available_results for k in required_k_values):
+                        
+                            k4 = available_results[4].copy()
+                            k8 = available_results[8].copy()
+                            k12 = available_results[12].copy()
+                        
+                            # Merge classifications using coordinate identifiers
+                            stability_data = k4[
+                                ["Location_ID", "Cluster"]
+                            ].rename(columns={"Cluster": "K4_Cluster"})
+                        
+                            stability_data = stability_data.merge(
+                                k8[["Location_ID", "Cluster"]].rename(
+                                    columns={"Cluster": "K8_Cluster"}
+                                ),
+                                on="Location_ID",
+                                how="inner"
+                            )
+                        
+                            stability_data = stability_data.merge(
+                                k12[["Location_ID", "Cluster"]].rename(
+                                    columns={"Cluster": "K12_Cluster"}
+                                ),
+                                on="Location_ID",
+                                how="inner"
+                            )
+                        
+                            # Compare classifications
+                            stability_data["Same_Classification"] = (
+                                (stability_data["K4_Cluster"] == stability_data["K8_Cluster"])
+                                &
+                                (stability_data["K8_Cluster"] == stability_data["K12_Cluster"])
+                            )
+                        
+                            stable_count = int(
+                                stability_data["Same_Classification"].sum()
+                            )
+                        
+                            total_compared = len(stability_data)
+                        
+                            st.metric(
+                                "Locations compared across all three K values",
+                                total_compared
+                            )
+                        
+                            st.metric(
+                                "Locations with identical classifications",
+                                stable_count
+                            )
+                        
+                            st.metric(
+                                "Classification stability",
+                                f"{stable_count / total_compared * 100:.2f}%"
+                                if total_compared > 0 else "N/A"
+                            )
+                        
+                            # Display classification transition table
+                            st.markdown("**Classification Comparison**")
+                        
+                            st.dataframe(
+                                pd.crosstab(
+                                    stability_data["K4_Cluster"],
+                                    stability_data["K8_Cluster"]
+                                ),
+                                use_container_width=True
+                            )
+                        
+                            st.markdown("**K = 8 versus K = 12**")
+                        
+                            st.dataframe(
+                                pd.crosstab(
+                                    stability_data["K8_Cluster"],
+                                    stability_data["K12_Cluster"]
+                                ),
+                                use_container_width=True
+                            )
+                        
+                        else:
+                        
+                            missing_k = [
+                                k for k in required_k_values
+                                if k not in available_results
+                            ]
+                        
+                            st.info(
+                                f"Please run the LISA analysis for K = "
+                                f"{', '.join(map(str, missing_k))} "
+                                f"to complete the stability analysis."
+                            )
                                 
-                                st.markdown("### LISA Cluster Stability Analysis")
-                                
-                                required_k_values = [4, 8, 12]
-                                
-                                available_results = st.session_state.get(
-                                    "lisa_sensitivity_results",
-                                    {}
-                                )
-                                
-                                if all(k in available_results for k in required_k_values):
-                                
-                                    k4 = available_results[4].copy()
-                                    k8 = available_results[8].copy()
-                                    k12 = available_results[12].copy()
-                                
-                                    # Merge classifications using coordinate identifiers
-                                    stability_data = k4[
-                                        ["Location_ID", "Cluster"]
-                                    ].rename(columns={"Cluster": "K4_Cluster"})
-                                
-                                    stability_data = stability_data.merge(
-                                        k8[["Location_ID", "Cluster"]].rename(
-                                            columns={"Cluster": "K8_Cluster"}
-                                        ),
-                                        on="Location_ID",
-                                        how="inner"
-                                    )
-                                
-                                    stability_data = stability_data.merge(
-                                        k12[["Location_ID", "Cluster"]].rename(
-                                            columns={"Cluster": "K12_Cluster"}
-                                        ),
-                                        on="Location_ID",
-                                        how="inner"
-                                    )
-                                
-                                    # Compare classifications
-                                    stability_data["Same_Classification"] = (
-                                        (stability_data["K4_Cluster"] == stability_data["K8_Cluster"])
-                                        &
-                                        (stability_data["K8_Cluster"] == stability_data["K12_Cluster"])
-                                    )
-                                
-                                    stable_count = int(
-                                        stability_data["Same_Classification"].sum()
-                                    )
-                                
-                                    total_compared = len(stability_data)
-                                
-                                    st.metric(
-                                        "Locations compared across all three K values",
-                                        total_compared
-                                    )
-                                
-                                    st.metric(
-                                        "Locations with identical classifications",
-                                        stable_count
-                                    )
-                                
-                                    st.metric(
-                                        "Classification stability",
-                                        f"{stable_count / total_compared * 100:.2f}%"
-                                        if total_compared > 0 else "N/A"
-                                    )
-                                
-                                    # Display classification transition table
-                                    st.markdown("**Classification Comparison**")
-                                
-                                    st.dataframe(
-                                        pd.crosstab(
-                                            stability_data["K4_Cluster"],
-                                            stability_data["K8_Cluster"]
-                                        ),
-                                        use_container_width=True
-                                    )
-                                
-                                    st.markdown("**K = 8 versus K = 12**")
-                                
-                                    st.dataframe(
-                                        pd.crosstab(
-                                            stability_data["K8_Cluster"],
-                                            stability_data["K12_Cluster"]
-                                        ),
-                                        use_container_width=True
-                                    )
-                                
-                                else:
-                                
-                                    missing_k = [
-                                        k for k in required_k_values
-                                        if k not in available_results
-                                    ]
-                                
-                                    st.info(
-                                        f"Please run the LISA analysis for K = "
-                                        f"{', '.join(map(str, missing_k))} "
-                                        f"to complete the stability analysis."
-                                    )
                                 
 
 
