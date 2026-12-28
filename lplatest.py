@@ -4832,6 +4832,8 @@ if uploaded_file is not None:
                             "Run Global Moran's I",
                             key="run_global_moran"
                         )
+                        if "lisa_sensitivity_results" not in st.session_state:
+                            st.session_state["lisa_sensitivity_results"] = {}
 
                         if run_global_moran:
 
