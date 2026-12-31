@@ -4984,8 +4984,8 @@ if uploaded_file is not None:
                                     for i in range(n_locations):
 
                                         _, _, distances = geod.inv(
-                                            geo_lons[i],
-                                            geo_lats[i],
+                                            np.full(n_locations, geo_lons[i]),
+                                            np.full(n_locations, geo_lats[i]),
                                             geo_lons,
                                             geo_lats
                                         )
