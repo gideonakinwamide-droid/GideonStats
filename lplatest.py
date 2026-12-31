@@ -19,7 +19,7 @@ from shapely.geometry import shape, Point
 from folium.plugins import MarkerCluster
 from libpysal.weights import KNN
 from esda.moran import Moran, Moran_Local
-from pyproj import Transformer
+from pyproj import Transformer, Geod
 import io
 import docx
 import hashlib
@@ -4957,28 +4957,58 @@ if uploaded_file is not None:
                                             projected_y
                                         ]
                                     )
+                                    
                                     # --------------------------------
-                                    # NEAREST NEIGHBOUR DISTANCE
-                                    # DIAGNOSTIC
+                                    # GEODESIC NEAREST NEIGHBOUR
+                                    # DISTANCE DIAGNOSTIC
                                     # --------------------------------
 
-                                    nn_model = NearestNeighbors(
-                                        n_neighbors=13,
-                                        metric="euclidean"
-                                    )
+                                    geod = Geod(ellps="WGS84")
 
-                                    nn_model.fit(coordinates)
+                                    geo_lons = spatial_summary[
+                                        "_longitude"
+                                    ].to_numpy()
 
-                                    nn_distances, nn_indices = (
-                                        nn_model.kneighbors(coordinates)
-                                    )
+                                    geo_lats = spatial_summary[
+                                        "_latitude"
+                                    ].to_numpy()
+
+                                    n_locations = len(geo_lons)
+
+                                    geodesic_distances = {
+                                        4: [],
+                                        8: [],
+                                        12: []
+                                    }
+
+                                    for i in range(n_locations):
+
+                                        _, _, distances = geod.inv(
+                                            geo_lons[i],
+                                            geo_lats[i],
+                                            geo_lons,
+                                            geo_lats
+                                        )
+
+                                        distances[i] = np.inf
+
+                                        sorted_distances = np.partition(
+                                            distances,
+                                            11
+                                        )
+
+                                        for k in [4, 8, 12]:
+
+                                            geodesic_distances[k].append(
+                                                sorted_distances[k - 1] / 1000
+                                            )
 
                                     distance_summary = []
 
                                     for k in [4, 8, 12]:
 
-                                        kth_distance = (
-                                            nn_distances[:, k] / 1000
+                                        kth_distance = np.array(
+                                            geodesic_distances[k]
                                         )
 
                                         distance_summary.append({
@@ -5005,14 +5035,14 @@ if uploaded_file is not None:
                                     )
 
                                     st.markdown(
-                                        "### Nearest Neighbour Distance "
-                                        "Diagnostic"
+                                        "### Geodesic Nearest Neighbour "
+                                        "Distance Diagnostic"
                                     )
 
                                     st.write(
-                                        "Distribution of distances from "
-                                        "each location to its Kth nearest "
-                                        "neighbour."
+                                        "Distances to the 4th, 8th and "
+                                        "12th nearest locations calculated "
+                                        "using the WGS84 ellipsoid."
                                     )
 
                                     st.dataframe(
@@ -5020,7 +5050,6 @@ if uploaded_file is not None:
                                         use_container_width=True,
                                         hide_index=True
                                     )
-
                                     # ----------------------------------
                                     # 4. CONSTRUCT KNN SPATIAL WEIGHTS
                                     # ----------------------------------
