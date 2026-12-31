@@ -5054,13 +5054,47 @@ if uploaded_file is not None:
                                     # 4. CONSTRUCT KNN SPATIAL WEIGHTS
                                     # ----------------------------------
 
-                                    spatial_weights = KNN.from_array(
-                                        coordinates,
-                                        k=int(spatial_k)
+                                    # Construct geodesic KNN weights
+                                    from libpysal.weights import W
+
+                                    n_locations = len(spatial_summary)
+
+                                    geod = Geod(ellps="WGS84")
+
+                                    geo_lons = spatial_summary[
+                                        "_longitude"
+                                    ].to_numpy()
+
+                                    geo_lats = spatial_summary[
+                                        "_latitude"
+                                    ].to_numpy()
+
+                                    geodesic_neighbors = {}
+
+                                    for i in range(n_locations):
+
+                                        _, _, distances = geod.inv(
+                                            np.full(n_locations, geo_lons[i]),
+                                            np.full(n_locations, geo_lats[i]),
+                                            geo_lons,
+                                            geo_lats
+                                        )
+
+                                        distances[i] = np.inf
+
+                                        nearest_indices = np.argsort(
+                                            distances
+                                        )[:int(spatial_k)]
+
+                                        geodesic_neighbors[i] = (
+                                            nearest_indices.tolist()
+                                        )
+
+                                    spatial_weights = W(
+                                        geodesic_neighbors
                                     )
 
                                     spatial_weights.transform = "R"
-
                                     # ----------------------------------
                                     # 5. CALCULATE GLOBAL MORAN'S I
                                     # ----------------------------------
