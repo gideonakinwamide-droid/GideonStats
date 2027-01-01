@@ -5829,6 +5829,128 @@ if uploaded_file is not None:
                                 ),
                                 use_container_width=True
                             )
+                            # --------------------------------------------
+                            # REGISTER LISA STABILITY FOR REPORT
+                            # --------------------------------------------
+
+                            if total_compared > 0:
+
+                                stability_percentage = (
+                                    stable_count / total_compared
+                                ) * 100
+
+                                k4_k8_table = pd.crosstab(
+                                    stability_data["K4_Cluster"],
+                                    stability_data["K8_Cluster"]
+                                ).reset_index()
+
+                                k8_k12_table = pd.crosstab(
+                                    stability_data["K8_Cluster"],
+                                    stability_data["K12_Cluster"]
+                                ).reset_index()
+
+                                stability_summary_table = pd.DataFrame({
+                                    "Stability Measure": [
+                                        "Locations Compared",
+                                        "Identical Classifications",
+                                        "Classification Stability (%)"
+                                    ],
+                                    "Result": [
+                                        total_compared,
+                                        stable_count,
+                                        round(stability_percentage, 2)
+                                    ]
+                                })
+
+                                register_completed_analysis(
+                                    analysis_id=(
+                                        "lisa_cluster_stability_k4_k8_k12"
+                                    ),
+                                    analysis_name=(
+                                        "LISA Cluster Stability and "
+                                        "Sensitivity Analysis"
+                                    ),
+                                    category="Geographical Analysis",
+                                    dataset_sig=upload_signature,
+                                    state_hash=current_state_hash,
+                                    source_label=analysis_source,
+                                    variables=[
+                                        "Location_ID",
+                                        "Cluster"
+                                    ],
+                                    sample_size=total_compared,
+                                    methods=(
+                                        "Sensitivity analysis comparing "
+                                        "Local Moran's I cluster "
+                                        "classifications across K = 4, "
+                                        "K = 8 and K = 12 nearest "
+                                        "neighbours."
+                                    ),
+                                    metrics={
+                                        "Locations Compared": (
+                                            total_compared
+                                        ),
+                                        "Identical Classifications": (
+                                            stable_count
+                                        ),
+                                        "Classification Stability (%)": (
+                                            round(stability_percentage, 2)
+                                        ),
+                                        "Neighbourhood Specifications": (
+                                            "K = 4, K = 8, K = 12"
+                                        )
+                                    },
+                                    tables=[
+                                        {
+                                            "title": (
+                                                "LISA Stability Summary"
+                                            ),
+                                            "df": stability_summary_table
+                                        },
+                                        {
+                                            "title": (
+                                                "Classification Comparison: "
+                                                "K = 4 versus K = 8"
+                                            ),
+                                            "df": k4_k8_table
+                                        },
+                                        {
+                                            "title": (
+                                                "Classification Comparison: "
+                                                "K = 8 versus K = 12"
+                                            ),
+                                            "df": k8_k12_table
+                                        }
+                                    ],
+                                    interpretation=(
+                                        f"Of the {total_compared} locations "
+                                        f"compared across K = 4, K = 8 and "
+                                        f"K = 12, {stable_count} retained "
+                                        f"identical cluster classifications, "
+                                        f"representing {stability_percentage:.2f}% "
+                                        f"classification stability. "
+                                        f"This indicates the extent to which "
+                                        f"the identified spatial cluster "
+                                        f"patterns are consistent across "
+                                        f"different neighbourhood "
+                                        f"specifications."
+                                    ),
+                                    repro_code=(
+                                        "Compare LISA cluster classifications "
+                                        "for K = 4, K = 8 and K = 12.\n"
+                                        "Merge classifications by Location_ID.\n"
+                                        "Identify locations with identical "
+                                        "classifications across all three "
+                                        "neighbourhood specifications.\n"
+                                        "Calculate the percentage of stable "
+                                        "classifications."
+                                    )
+                                )
+
+                                st.success(
+                                    "LISA stability analysis has been "
+                                    "registered for the comprehensive report."
+                                )
                         
                         else:
                         
