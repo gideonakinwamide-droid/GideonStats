@@ -5530,6 +5530,94 @@ if uploaded_file is not None:
                                         "p-values at the 5% significance "
                                         "level."
                                     )
+                                    # ----------------------------------
+                                    # SAVE LISA RESULTS FOR REPORT
+                                    # ----------------------------------
+
+                                    from io import BytesIO
+
+                                    lisa_fig, lisa_ax = plt.subplots(
+                                        figsize=(10, 7)
+                                    )
+
+                                    for cluster, colour in cluster_colours.items():
+
+                                        cluster_data = lisa_summary[
+                                            lisa_summary["Cluster"] == cluster
+                                        ]
+
+                                        lisa_ax.scatter(
+                                            cluster_data["_longitude"],
+                                            cluster_data["_latitude"],
+                                            s=12,
+                                            c=colour,
+                                            label=cluster,
+                                            alpha=0.8,
+                                            edgecolors="none"
+                                        )
+
+                                    lisa_ax.set_xlabel("Longitude")
+                                    lisa_ax.set_ylabel("Latitude")
+                                    lisa_ax.set_title(
+                                        f"LISA Spatial Clusters (K={spatial_k})"
+                                    )
+                                    lisa_ax.legend(
+                                        title="Cluster Category",
+                                        loc="best"
+                                    )
+
+                                    lisa_fig.tight_layout()
+
+                                    lisa_buffer = BytesIO()
+
+                                    lisa_fig.savefig(
+                                        lisa_buffer,
+                                        format="png",
+                                        dpi=200,
+                                        bbox_inches="tight"
+                                    )
+
+                                    plt.close(lisa_fig)
+
+                                    st.session_state["lisa_report_payload"] = {
+                                        "spatial_k": int(spatial_k),
+                                        "permutations": int(spatial_permutations),
+                                        "sample_size": int(n_locations),
+                                        "moran_table": moran_table.copy(),
+                                        "lisa_comparison_table": (
+                                            lisa_comparison_table.copy()
+                                        ),
+                                        "lisa_table": lisa_table.copy(),
+                                        "figure_bytes": lisa_buffer.getvalue(),
+                                        "metrics": {
+                                            "Global Moran's I": float(moran_result.I),
+                                            "Expected Moran's I": float(moran_result.EI),
+                                            "Z-score": float(moran_result.z_sim),
+                                            "Permutation p-value": float(moran_result.p_sim),
+                                            "Spatial neighbours (K)": int(spatial_k),
+                                            "Random permutations": int(spatial_permutations),
+                                            "High-High locations": hh_count,
+                                            "Low-Low locations": ll_count,
+                                            "High-Low locations": hl_count,
+                                            "Low-High locations": lh_count,
+                                            "Not Significant locations": int(
+                                                cluster_counts["Not Significant"]
+                                            )
+                                        },
+                                        "interpretation": (
+                                            moran_interpretation
+                                            + " "
+                                            + (
+                                                f"LISA identified {hh_count} "
+                                                f"High-High, {ll_count} Low-Low, "
+                                                f"{hl_count} High-Low and "
+                                                f"{lh_count} Low-High locations. "
+                                                f"{int(cluster_counts['Not Significant'])} "
+                                                "locations were not significant "
+                                                "after FDR adjustment."
+                                            )
+                                        )
+                                    }
 
                             except Exception as e:
 
