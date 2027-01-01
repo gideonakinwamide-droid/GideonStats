@@ -5618,6 +5618,121 @@ if uploaded_file is not None:
                                             )
                                         )
                                     }
+                                    # ----------------------------------
+                                    # REGISTER GLOBAL MORAN'S I AND LISA
+                                    # ----------------------------------
+
+                                    lisa_payload = st.session_state.get(
+                                        "lisa_report_payload"
+                                    )
+
+                                    if lisa_payload is not None:
+
+                                        register_completed_analysis(
+                                            analysis_id=(
+                                                f"spatial_clustering_"
+                                                f"{spatial_k}"
+                                            ),
+                                            analysis_name=(
+                                                "Global Moran's I and "
+                                                "Local Spatial Autocorrelation "
+                                                "(LISA)"
+                                            ),
+                                            category="Geographical Analysis",
+                                            dataset_sig=upload_signature,
+                                            state_hash=current_state_hash,
+                                            source_label=analysis_source,
+                                            variables=[
+                                                latitude_variable,
+                                                longitude_variable,
+                                                map_outcome
+                                            ],
+                                            sample_size=(
+                                                lisa_payload["sample_size"]
+                                            ),
+                                            methods=(
+                                                "Global Moran's I using "
+                                                "permutation inference, "
+                                                "followed by Local Moran's I "
+                                                "with Benjamini-Hochberg "
+                                                "FDR adjustment."
+                                            ),
+                                            metrics=(
+                                                lisa_payload["metrics"]
+                                            ),
+                                            tables=[
+                                                {
+                                                    "title": (
+                                                        "Global Moran's I "
+                                                        "Results"
+                                                    ),
+                                                    "df": (
+                                                        lisa_payload[
+                                                            "moran_table"
+                                                        ]
+                                                    )
+                                                },
+                                                {
+                                                    "title": (
+                                                        "LISA Cluster "
+                                                        "Comparison"
+                                                    ),
+                                                    "df": (
+                                                        lisa_payload[
+                                                            "lisa_comparison_table"
+                                                        ]
+                                                    )
+                                                },
+                                                {
+                                                    "title": (
+                                                        "FDR-Adjusted LISA "
+                                                        "Cluster Summary"
+                                                    ),
+                                                    "df": (
+                                                        lisa_payload[
+                                                            "lisa_table"
+                                                        ]
+                                                    )
+                                                }
+                                            ],
+                                            figures=[
+                                                {
+                                                    "caption": (
+                                                        "LISA Spatial "
+                                                        "Cluster Map"
+                                                    ),
+                                                    "bytes": (
+                                                        lisa_payload[
+                                                            "figure_bytes"
+                                                        ]
+                                                    )
+                                                }
+                                            ],
+                                            interpretation=(
+                                                lisa_payload[
+                                                    "interpretation"
+                                                ]
+                                            ),
+                                            repro_code=(
+                                                "# Global Moran's I and "
+                                                "Local Moran's I\n"
+                                                "# Spatial weights based "
+                                                "on K nearest neighbours.\n"
+                                                f"K = {spatial_k}\n"
+                                                f"Permutations = "
+                                                f"{spatial_permutations}\n"
+                                                "# Local significance "
+                                                "adjusted using the "
+                                                "Benjamini-Hochberg FDR "
+                                                "procedure."
+                                            )
+                                        )
+
+                                        st.success(
+                                            "Global Moran's I and LISA "
+                                            "results have been registered "
+                                            "for the comprehensive report."
+                                        )
 
                             except Exception as e:
 
