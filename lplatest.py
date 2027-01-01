@@ -5371,7 +5371,7 @@ if uploaded_file is not None:
                                     })
 
                                     st.dataframe(
-                                        lisa_table,
+                                        lisa_comparison_table,
                                         use_container_width=True,
                                         hide_index=True
                                     )
