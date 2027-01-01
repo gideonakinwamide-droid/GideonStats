@@ -5360,7 +5360,7 @@ if uploaded_file is not None:
                                         )
                                     )
 
-                                    lisa_table = pd.DataFrame({
+                                    lisa_comparison_table = pd.DataFrame({
                                         "Cluster Category": cluster_order,
                                         "Unadjusted Locations": (
                                             original_counts.values
